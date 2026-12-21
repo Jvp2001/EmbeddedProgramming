@@ -1,0 +1,16 @@
+Checks: >
+  bugprone-*,
+  cppcoreguidelines-*,
+  modernize-*,
+  performance-*,
+  readability-*,
+  -modernize-use-trailing-return-type,
+  -cppcoreguidelines-pro-type-reinterpret-cast,
+  -modernize-use-std-*
+ExtraArgs:
+  - "-nostdinc"
+  - "-nostdinc++"
+  - "-ffreestanding"
+  - "-fno-rtti"
+  - "-fno-exceptions"
+  - "-std=c++26"
