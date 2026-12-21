@@ -134,8 +134,7 @@ export namespace Hardware
         // - Preserves ReadOnly and Reserved hardware bits
         // - Writes 0 to WriteOneToClear bits so pending flags are NOT clobbered!
         template<typename Fn>
-        static auto ModifyAt(volatile RawType* Ptr, Fn&& Update) noexcept -> void
-        requires Modifiable<Policy>
+        static auto ModifyAt(volatile RawType* Ptr, Fn&& Update) noexcept -> void requires Modifiable<Policy>
         {
             const RawType Original = *Ptr;
             Layout Shadow = ESTD::BitCast<Layout>(Original);
@@ -149,8 +148,8 @@ export namespace Hardware
 
         // Dedicated W1C flag clear (compiles to a single constant store, no read cycle.)
         template<typename Fn>
-        static auto ClearFlagsAt(volatile RawType* Ptr, Fn&& SelectFlags) noexcept -> void
-        requires Writable<Policy> and (W1CMask not_eq 0)
+        static auto ClearFlagsAt(volatile RawType* Ptr, Fn&& SelectFlags) noexcept -> void requires
+            Writable<Policy> and (W1CMask not_eq 0)
         {
             Layout Empty {};
             SelectFlags(Empty);
@@ -173,25 +172,22 @@ export namespace Hardware
             return Super::ReadFrom(Ptr);
         }
 
-        static auto Write(Layout Value) noexcept -> void
-        requires Writable<Policy>
+        static auto Write(Layout Value) noexcept -> void requires Writable<Policy>
         {
             Super::WriteTo(Ptr, Value);
         }
 
-        template <typename Fn>
-        static auto Modify(Fn&& Update) noexcept -> void
-        requires Modifiable<Policy>
+        template<typename Fn>
+        static auto Modify(Fn&& Update) noexcept -> void requires Modifiable<Policy>
         {
             Super::Modify(Ptr, ESTD::Forward<Fn>(Update));
         }
 
-        template <typename Fn>
-        static auto ClearFlags(Fn&& SelectFlags) noexcept -> void
-        requires Writable<Policy> and (Super::W1CMask not_eq 0)
+        template<typename Fn>
+        static auto ClearFlags(Fn&& SelectFlags) noexcept -> void requires
+            Writable<Policy> and (Super::W1CMask not_eq 0)
         {
             Super::ClearFlagsAt(Ptr, SelectFlags);
         }
-
     };
 }
