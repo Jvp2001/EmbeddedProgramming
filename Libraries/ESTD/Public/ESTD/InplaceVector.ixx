@@ -141,16 +141,17 @@ namespace ESTD
         constexpr auto CEnd() const noexcept -> const T* { return end(); }
         constexpr auto Empty() const noexcept -> bool { return FixedSize == 0; }
 
-        constexpr auto operator[](size_t Index) noexcept -> T& { return Slots[Index].Value; }
-        constexpr auto operator[](size_t Index) const noexcept -> const T& { return Slots[Index].Value; }
-
-        constexpr auto Front(this auto&& Self, size_t Index) noexcept
+        constexpr auto&& operator[](this auto&& Self, size_t Index) noexcept
         {
-            return static_cast<decltype(Self)&&>(Self).Slots[Index].Value;
+            return ForwardLike<decltype(Self)>(Self.Slots[Index].Value);
         }
-        constexpr auto Back(this auto&& Self) noexcept
+        constexpr auto&& Front(this auto&& Self, size_t Index) noexcept
         {
-            return static_cast<decltype(Self)&&>(Self).Slots[Self.Size() - 1].Value;
+            return ForwardLike<decltype(Self)>(Self.Slots[Index].Value);
+        }
+        constexpr auto&& Back(this auto&& Self) noexcept
+        {
+            return ForwardLike<decltype(Self)>(Self.Slots[Self.FixedSize].Value);
         }
 
 
