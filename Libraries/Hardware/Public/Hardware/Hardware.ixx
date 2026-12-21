@@ -173,10 +173,10 @@ export namespace Hardware
             return Super::ReadFrom(Ptr);
         }
 
-        static auto Write(Layout ) noexcept -> void
+        static auto Write(Layout Value) noexcept -> void
         requires Writable<Policy>
         {
-            Super::WriteTo(Ptr);
+            Super::WriteTo(Ptr, Value);
         }
 
         template <typename Fn>
