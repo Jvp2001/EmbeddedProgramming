@@ -159,7 +159,7 @@ export namespace Hardware
         }
     };
 
-    // 5A. Fixed-Address Register (e.g., System Control Block / Singletons)
+    // Fixed-Address Register (e.g., System Control Block / Singletons)
     template<RegisterLayout Layout, typename Policy, uintptr_t Address>
     struct Register : private RegisterOps<Layout, Policy>
     {
@@ -185,5 +185,13 @@ export namespace Hardware
         {
             Super::Modify(Ptr, ESTD::Forward<Fn>(Update));
         }
+
+        template <typename Fn>
+        static auto ClearFlags(Fn&& SelectFlags) noexcept -> void
+        requires Writable<Policy> and (Super::W1CMask not_eq 0)
+        {
+            Super::ClearFlagsAt(Ptr, SelectFlags);
+        }
+
     };
 }
