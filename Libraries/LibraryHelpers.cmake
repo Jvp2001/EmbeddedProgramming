@@ -19,9 +19,10 @@ support for C++ modules and reflection.
   Discovers public modules (``.ixx``, ``.cppm``) and headers (``.h``,
   ``.hpp``) under ``Public/`` and private sources under ``Private/``,
   registering them via ``FILE_SET`` targets. Configures the target for
-  bare-metal/freestanding C++26 execution (``-ffreestanding``,
-  ``-fno-exceptions``, ``-fno-rtti``, ``-fno-threadsafe-statics``,
-  ``-freflection``, and ``-nostdlib``).
+  freestanding C++26 execution (``-ffreestanding``, ``-fno-exceptions``,
+  ``-fno-rtti``, ``-fno-threadsafe-statics``, ``-freflection``). When
+  cross-compiling (bare metal) it also links with ``-nostdlib``; host
+  builds keep the normal C runtime so test executables can link.
 
   ``TARGET_NAME``
     Name of the CMake project and resulting ``STATIC`` library target.
@@ -64,72 +65,70 @@ function(ADD_EMBEDDED_LIBRARY TARGET_NAME PROJECT_DEFINITIONS DEPENDENT_PROJECTS
     add_library(${TARGET_NAME} STATIC)
 
     # 2. Register C++20/26 modules properly using FILE_SET
-    if(CPP_PUBLIC_MODULES)
+    if (CPP_PUBLIC_MODULES)
         target_sources(${TARGET_NAME} PUBLIC
                 FILE_SET CXX_MODULES
                 BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/Public"
                 FILES ${CPP_PUBLIC_MODULES}
         )
-    endif()
+    endif ()
 
-    if(CPP_PUBLIC_HEADERS)
+    if (CPP_PUBLIC_HEADERS)
         target_sources(${TARGET_NAME} PUBLIC
                 FILE_SET HEADERS
                 BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/Public"
                 FILES ${CPP_PUBLIC_HEADERS}
         )
-    endif()
+    endif ()
 
-    if(CPP_PRIVATE_SOURCES)
+    if (CPP_PRIVATE_SOURCES)
         target_sources(${TARGET_NAME} PRIVATE ${CPP_PRIVATE_SOURCES})
-    endif()
+    endif ()
 
-    if(PROJECT_DEFINITIONS)
+    if (PROJECT_DEFINITIONS)
         target_compile_definitions(${TARGET_NAME} PUBLIC ${PROJECT_DEFINITIONS})
-    endif()
-     if(CPP_PRIVATE_SOURCES)
-        target_sources(${TARGET_NAME} PRIVATE ${CPP_PRIVATE_SOURCES})
-    endif()
+    endif ()
 
-    if(PROJECT_DEFINITIONS)
-        target_compile_definitions(${TARGET_NAME} PUBLIC ${PROJECT_DEFINITIONS})
-    endif()
-    set(DependsOnESTD 0)
-    foreach(DEPENDENT_PROJECT IN LISTS DEPENDENT_PROJECTS)
-        if (DEPENDENT_PROJECT STREQUAL "ESTD" )
-            set(${DependsOnESTD} 1)
-        endif()
+    # 3. Dependencies
+    set(DependsOnESTD FALSE)
+    foreach (DEPENDENT_PROJECT IN LISTS DEPENDENT_PROJECTS)
+        if (DEPENDENT_PROJECT STREQUAL "ESTD")
+            set(DependsOnESTD TRUE)
+        endif ()
         add_subdirectory(${DEPENDENT_PROJECT})
-    endforeach()
+    endforeach ()
 
-    if(NOT DependsOnESTD AND NOT TARGET_NAME STREQUAL "ESTD")
-        if(NOT TARGET ESTD)
+    # Every library except ESTD itself links ESTD. Only add the subdirectory
+    # if nobody has done so yet.
+    if (NOT TARGET_NAME STREQUAL "ESTD")
+        if (NOT DependsOnESTD AND NOT TARGET ESTD)
             add_subdirectory(
                     "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/ESTD"
                     "${CMAKE_BINARY_DIR}/ESTD"
             )
-        endif()
+        endif ()
         list(APPEND DEPENDENT_LIBS "ESTD")
-    endif()
+        list(REMOVE_DUPLICATES DEPENDENT_LIBS)
+    endif ()
 
-    if(DEPENDENT_LIBS)
+    if (DEPENDENT_LIBS)
         target_link_libraries(${TARGET_NAME} PUBLIC ${DEPENDENT_LIBS})
-    endif()
+    endif ()
 
-
-    if(DEPENDENT_LIBS)
-        target_link_libraries(${TARGET_NAME} PUBLIC ${DEPENDENT_LIBS})
-    endif()
-
+    # -ffreestanding
     target_compile_options(${TARGET_NAME} PUBLIC
             $<$<COMPILE_LANGUAGE:CXX>:-std=c++26>
             $<$<COMPILE_LANGUAGE:CXX>:-freflection>
 
-            # Bare-metal / Freestanding C++
-            -ffreestanding
+            # Freestanding C++
+
             $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions>
             $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>
             $<$<COMPILE_LANGUAGE:CXX>:-fno-threadsafe-statics>
     )
-    target_link_options(${TARGET_NAME} PUBLIC -nostdlib)
+
+    # Bare metal only: host executables (tests) need the normal C runtime.
+    if (CMAKE_CROSSCOMPILING)
+        target_link_options(${TARGET_NAME} PUBLIC -nostdlib)
+    endif ()
 endfunction()

@@ -8,8 +8,7 @@ import ESTD;
 export namespace Hardware
 {
     template<typename T>
-    concept RegisterWidth =
-            ESTD::AnyOf<T, uint8, uint16, uint32>;
+    concept RegisterWidth = ESTD::AnyOf<T, ESTD::uint8, ESTD::uint16, ESTD::uint32>;
 
     struct ReadOnly
     {
@@ -37,21 +36,21 @@ export namespace Hardware
     template<typename Policy>
     concept Modifiable = Writable<Policy> && Readable<Policy>;
 
-    template<size_t Bytes>
+    template<ESTD::size_t Bytes>
     struct RawStorage;
 
     template<>
-    struct RawStorage<1> : ESTD::WithType<uint8>
+    struct RawStorage<1> : ESTD::WithType<ESTD::uint8>
     {
     };
 
     template<>
-    struct RawStorage<2> : ESTD::WithType<uint16>
+    struct RawStorage<2> : ESTD::WithType<ESTD::uint16>
     {
     };
 
     template<>
-    struct RawStorage<4> : ESTD::WithType<uint32>
+    struct RawStorage<4> : ESTD::WithType<ESTD::uint32>
     {
     };
 
@@ -59,9 +58,9 @@ export namespace Hardware
     using RawTypeOf = typename RawStorage<sizeof(Layout)>::Type;
 
     template<typename Layout>
-    consteval size_t ReflectedBitWidth()
+    consteval ESTD::size_t ReflectedBitWidth()
     {
-        size_t Total {};
+        ESTD::size_t Total{};
 
         for (auto Field: ESTD::Meta::MembersOf<Layout>())
         {
@@ -74,13 +73,13 @@ export namespace Hardware
     consteval RawTypeOf<Layout> FieldMask(ESTD::Meta::Info Field)
     {
         using RawType = RawTypeOf<Layout>;
-        const size_t Width = ESTD::Meta::BitSizeOf(Field);
-        const size_t Offset = static_cast<size_t>(ESTD::Meta::BitOffsetOf(Field));
+        const ESTD::size_t Width = ESTD::Meta::BitSizeOf(Field);
+        const ESTD::size_t Offset = static_cast<ESTD::size_t>(ESTD::Meta::BitOffsetOf(Field));
 
 
         const RawType Ones = Width == ESTD::NumericLimits<RawType>::Digits
-                                 ? ESTD::NumericLimits<RawType>::Max()
-                                 : static_cast<RawType>((RawType {1} << Width) - 1);
+                                     ? ESTD::NumericLimits<RawType>::Max()
+                                     : static_cast<RawType>((RawType{1} << Width) - 1);
         return static_cast<RawType>(Ones << Offset);
     }
 
@@ -88,7 +87,7 @@ export namespace Hardware
     consteval RawTypeOf<Layout> AnnotatedMask()
     {
         using RawType = RawTypeOf<Layout>;
-        RawType Mask {};
+        RawType Mask{};
         for (auto Field: ESTD::Meta::MembersOf<Layout>())
         {
             if (ESTD::Meta::HasAnnotation<Tag>(Field))
@@ -100,10 +99,9 @@ export namespace Hardware
     }
 
     template<typename Layout>
-    concept RegisterLayout =
-            ESTD::TriviallyCopyable<Layout> and requires { typename RawTypeOf<Layout>; } and RegisterWidth<RawTypeOf<
-                Layout> >
-            and ReflectedBitWidth<Layout>() == sizeof(Layout) * __CHAR_BIT__;
+    concept RegisterLayout = ESTD::TriviallyCopyable<Layout> and requires {
+        typename RawTypeOf<Layout>;
+    } and RegisterWidth<RawTypeOf<Layout>> and ReflectedBitWidth<Layout>() == sizeof(Layout) * __CHAR_BIT__;
 
 
     template<RegisterLayout Layout, typename Policy>
@@ -116,13 +114,15 @@ export namespace Hardware
         static constexpr RawType ReservedMask = AnnotatedMask<Layout, ReservedMask>();
         static constexpr RawType ProtectedMask = ReadOnlyMask bitor W1CMask bitor ReservedMask;
 
-        static auto ReadFrom(volatile RawType* Ptr) noexcept -> void requires Readable<Policy>
+        static auto ReadFrom(volatile RawType* Ptr) noexcept -> void
+            requires Readable<Policy>
         {
             const RawType Raw = *Ptr;
             return ESTD::BitCast<Layout>(Raw);
         }
 
-        static auto WriteTo(volatile RawType* Ptr, Layout Value) noexcept -> void requires Writable<Policy>
+        static auto WriteTo(volatile RawType* Ptr, Layout Value) noexcept -> void
+            requires Writable<Policy>
         {
             RawType Raw = ESTD::BitCast<RawType>(Value);
             Raw and_eq static_cast<RawType>(compl ProtectedMask);
@@ -134,7 +134,8 @@ export namespace Hardware
         // - Preserves ReadOnly and Reserved hardware bits
         // - Writes 0 to WriteOneToClear bits so pending flags are NOT clobbered!
         template<typename Fn>
-        static auto ModifyAt(volatile RawType* Ptr, Fn&& Update) noexcept -> void requires Modifiable<Policy>
+        static auto ModifyAt(volatile RawType* Ptr, Fn&& Update) noexcept -> void
+            requires Modifiable<Policy>
         {
             const RawType Original = *Ptr;
             Layout Shadow = ESTD::BitCast<Layout>(Original);
@@ -148,10 +149,10 @@ export namespace Hardware
 
         // Dedicated W1C flag clear (compiles to a single constant store, no read cycle.)
         template<typename Fn>
-        static auto ClearFlagsAt(volatile RawType* Ptr, Fn&& SelectFlags) noexcept -> void requires
-            Writable<Policy> and (W1CMask not_eq 0)
+        static auto ClearFlagsAt(volatile RawType* Ptr, Fn&& SelectFlags) noexcept -> void
+            requires Writable<Policy> and (W1CMask not_eq 0)
         {
-            Layout Empty {};
+            Layout Empty{};
             SelectFlags(Empty);
             const RawType Raw = ESTD::BitCast<RawType>(Empty);
             *Ptr = static_cast<RawType>(Raw bitand W1CMask);
@@ -159,35 +160,38 @@ export namespace Hardware
     };
 
     // Fixed-Address Register (e.g., System Control Block / Singletons)
-    template<RegisterLayout Layout, typename Policy, uintptr_t Address>
+    template<RegisterLayout Layout, typename Policy, ESTD::uintptr_t Address>
     struct Register : private RegisterOps<Layout, Policy>
     {
         using Super = RegisterOps<Layout, Policy>;
         using RawType = Super::RawType;
 
-        static inline volatile RawType* const Ptr = reinterpret_cast<volatile RawType *>(Address);
+        static inline volatile RawType* const Ptr = reinterpret_cast<volatile RawType*>(Address);
 
-        static Layout Read() noexcept requires Readable<Policy>
+        static Layout Read() noexcept
+            requires Readable<Policy>
         {
             return Super::ReadFrom(Ptr);
         }
 
-        static auto Write(Layout Value) noexcept -> void requires Writable<Policy>
+        static auto Write(Layout Value) noexcept -> void
+            requires Writable<Policy>
         {
             Super::WriteTo(Ptr, Value);
         }
 
         template<typename Fn>
-        static auto Modify(Fn&& Update) noexcept -> void requires Modifiable<Policy>
+        static auto Modify(Fn&& Update) noexcept -> void
+            requires Modifiable<Policy>
         {
             Super::Modify(Ptr, ESTD::Forward<Fn>(Update));
         }
 
         template<typename Fn>
-        static auto ClearFlags(Fn&& SelectFlags) noexcept -> void requires
-            Writable<Policy> and (Super::W1CMask not_eq 0)
+        static auto ClearFlags(Fn&& SelectFlags) noexcept -> void
+            requires Writable<Policy> and (Super::W1CMask not_eq 0)
         {
             Super::ClearFlagsAt(Ptr, SelectFlags);
         }
     };
-}
+} // namespace Hardware

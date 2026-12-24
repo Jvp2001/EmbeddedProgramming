@@ -4,8 +4,8 @@
 
 export module ESTD:Functional;
 import :BaseTypes;
-import : TypeTraits;
-import : Concepts;
+import :TypeTraits;
+import :Concepts;
 import :Move;
 
 namespace ESTD
@@ -33,15 +33,14 @@ namespace ESTD
 
         // Construct from any callable object / capturing lambda (lvalue reference)
         template<typename Fn>
-            requires (not SameAs<Clean_T<Fn>, FunctionRef>) and Pointer<Clean_T<Fn> > and Invocable<Fn &, Arguments...>
-                     and
-                     (not NoExcept or NoThrowInvocable<Fn &, Arguments...>)
+            requires(not SameAs<Clean_T<Fn>, FunctionRef>) and Pointer<Clean_T<Fn>> and Invocable<Fn&, Arguments...> and
+                    (not NoExcept or NoThrowInvocable<Fn&, Arguments...>)
         constexpr FunctionRef(Fn& Function) noexcept
         {
-            Storage.ObjPtr = const_cast<void *>(static_cast<const volatile void *>(&Function));
+            Storage.ObjPtr = const_cast<void*>(static_cast<const volatile void*>(&Function));
             Thunk = [](RefStorage S, Arguments&&... Args) noexcept(NoExcept)
             {
-                auto& F = *static_cast<Fn *>(S.ObjPtr);
+                auto& F = *static_cast<Fn*>(S.ObjPtr);
                 if constexpr (SameAs<R, void>)
                 {
                     F(Forward<Arguments>(Args)...);
@@ -56,15 +55,15 @@ namespace ESTD
         // Construct from a raw function pointer: R2(*)(Args...)
         // Construct from any callable object / capturing lambda (lvalue reference)
         template<typename Fn>
-            requires (Pointer<Clean_T<Fn> > and Invocable<Fn &, Arguments...> and
-                      (not NoExcept or NoThrowInvocable<Fn &, Arguments...>))
+            requires(Pointer<Clean_T<Fn>> and Invocable<Fn&, Arguments...> and
+                     (not NoExcept or NoThrowInvocable<Fn&, Arguments...>))
         constexpr FunctionRef(Fn Function) noexcept
         {
             Storage.ObjPtr = reinterpret_cast<void (*)()>(&Function);
 
             Thunk = [](RefStorage S, Arguments&&... Args) noexcept(NoExcept)
             {
-                auto& F = *static_cast<Fn *>(S.ObjPtr);
+                auto& F = *static_cast<Fn*>(S.ObjPtr);
                 if constexpr (SameAs<R, void>)
                 {
                     F(Forward<Arguments>(Args)...);
@@ -77,8 +76,8 @@ namespace ESTD
 
         // C++26 NonType<&FreeFn> constructor (stateless function baked into thunk!)
         template<auto Fn>
-            requires (Invocable<decltype(Fn) &, Arguments...> and
-                      (not NoExcept or NoThrowInvocable<decltype(Fn) &, Arguments...>))
+            requires(Invocable<decltype(Fn)&, Arguments...> and
+                     (not NoExcept or NoThrowInvocable<decltype(Fn)&, Arguments...>))
         constexpr FunctionRef(NonType_T<Fn>) noexcept
         {
             Storage.ObjPtr = nullptr;
@@ -95,16 +94,14 @@ namespace ESTD
 
         // C++26 NonType<&Class::Method> + object pointer (binds 'this' without allocating!)
         template<auto MemberFunction, typename Object>
-            requires (Invocable<decltype(MemberFunction), Object *, Arguments...> and
-                      (not NoExcept or NoThrowInvocable<decltype(MemberFunction), Object *,
-                          Arguments...>)
-            )
+            requires(Invocable<decltype(MemberFunction), Object*, Arguments...> and
+                     (not NoExcept or NoThrowInvocable<decltype(MemberFunction), Object*, Arguments...>))
         constexpr FunctionRef(NonType_T<MemberFunction>, Object* Obj) noexcept
         {
-            Storage.ObjPtr = const_cast<void *>(static_cast<const volatile void *>(Obj));
+            Storage.ObjPtr = const_cast<void*>(static_cast<const volatile void*>(Obj));
             Thunk = [](RefStorage S, Arguments&&... Args) noexcept(NoExcept)
             {
-                auto Self = static_cast<Object *>(S.ObjPtr);
+                auto Self = static_cast<Object*>(S.ObjPtr);
                 if constexpr (SameAs<R, void>)
                 {
                     Self->*MemberFunction(Forward<Arguments>(Args)...);
@@ -115,11 +112,10 @@ namespace ESTD
                 }
             };
         }
+
         // Observers & Invocation
-        constexpr explicit operator bool() const noexcept
-        {
-            return Thunk not_eq nullptr;
-        }
+        constexpr explicit operator bool() const noexcept { return Thunk not_eq nullptr; }
+
         constexpr auto operator()(Arguments&&... Args) noexcept(NoExcept)
         {
             return Thunk(Storage, Forward<Arguments>(Args)...);
@@ -131,12 +127,12 @@ namespace ESTD
             void* ObjPtr;
             const void* ConstObjPtr;
 
-            void (* FnPtr)();
+            void (*FnPtr)();
         };
 
         using ThunkFn = R (*)(RefStorage, Arguments&&...) noexcept(NoExcept);
 
         RefStorage Storage;
-        ThunkFn Thunk {};
+        ThunkFn Thunk{};
     };
-}
+} // namespace ESTD

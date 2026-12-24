@@ -7,13 +7,9 @@ import :Concepts;
 export namespace ESTD
 {
     template<typename TFrom, typename TTo>
-    requires SameSize<TFrom, TTo>
+        requires SameSize<TFrom, TTo>
     constexpr auto BitCast(const TFrom& From)
     {
         return __builtin_bit_cast(TTo, From);
     }
-
-
-
-
-}
+} // namespace ESTD

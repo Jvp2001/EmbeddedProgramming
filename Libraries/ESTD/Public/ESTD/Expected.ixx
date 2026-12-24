@@ -1,12 +1,13 @@
 //
 // Created by mirror on 16/12/2026.
 //
-
+module;
+#include "PlacementNew.h"
 export module ESTD:Expected;
 import :BaseTypes;
 import :Concepts;
 import :Move;
-import :New;
+
 
 namespace ESTD
 {
@@ -15,34 +16,29 @@ namespace ESTD
         explicit InPlace_T() = default;
     };
 
-    inline constexpr InPlace_T InPlace {};
+    inline constexpr InPlace_T InPlace{};
 
     struct Unexpected_T
     {
         explicit Unexpected_T() = default;
     };
 
-    inline constexpr Unexpected_T Unexpect {};
+    inline constexpr Unexpected_T Unexpect{};
 
     export template<typename E>
     class Unexpected
     {
     public:
-        constexpr explicit Unexpected(const E& Err) : Err(Err)
-        {
-        }
+        constexpr explicit Unexpected(const E& Err) : Err(Err) {}
 
-        constexpr explicit Unexpected(E&& Err) : Err(Move(Err))
-        {
-        }
+        constexpr explicit Unexpected(E&& Err) : Err(Move(Err)) {}
 
         template<typename... Arguments>
-        constexpr explicit Unexpected(InPlace_T, const Arguments&&... Args)
-            : Err(Forward<Arguments>(Args)...)
+        constexpr explicit Unexpected(InPlace_T, const Arguments&&... Args) : Err(Forward<Arguments>(Args)...)
         {
         }
 
-        template <typename TSelf>
+        template<typename TSelf>
         constexpr auto&& Error(this TSelf&& Self) noexcept
         {
             return ForwardLike<TSelf>(Self.Err);
@@ -63,73 +59,63 @@ namespace ESTD
         using ValueType = T;
         using ErrorType = E;
 
-        constexpr Expected() noexcept requires (DefaultConstructible<T>)
+        constexpr Expected() noexcept
+            requires(DefaultConstructible<T>)
             : HasVal(true)
         {
-            new(&Val) T();
+            new (&Val) T();
         }
 
-        constexpr Expected(const T& Value) noexcept
-            : HasVal(true)
-        {
-            new(&Val) T(Value);
-        }
+        constexpr Expected(const T& Value) noexcept : HasVal(true) { new (&Val) T(Value); }
 
-        constexpr Expected(T&& Value) noexcept
-            : HasVal(true)
-        {
-            new(&Val) T(Move(Value));
-        }
+        constexpr Expected(T&& Value) noexcept : HasVal(true) { new (&Val) T(Move(Value)); }
 
         // In-place value constructor
         template<typename... Arguments>
-        constexpr explicit Expected(InPlace_T, const Arguments&&... Args)
-            : HasVal(true)
+        constexpr explicit Expected(InPlace_T, const Arguments&&... Args) : HasVal(true)
         {
-            new(&Val) T(Forward<Arguments>(Args)...);
+            new (&Val) T(Forward<Arguments>(Args)...);
         }
 
         template<typename G>
         constexpr Expected(const Unexpected<G>& U) noexcept
         {
-            new(&Err) E(U.Error());
+            new (&Err) E(U.Error());
         }
 
         template<typename G>
         constexpr Expected(Unexpected<G>&& U) noexcept
         {
-            new(&Err) E(Move(U.Error()));
+            new (&Err) E(Move(U.Error()));
         }
 
         template<typename... Arguments>
         constexpr explicit Expected(Unexpected_T, Arguments&&... Args)
         {
-            new(&Err) E(Forward<Arguments>(Args)...);
+            new (&Err) E(Forward<Arguments>(Args)...);
         }
 
-        constexpr Expected(const Expected& Other) noexcept
-            : HasVal(Other.HasVal)
+        constexpr Expected(const Expected& Other) noexcept : HasVal(Other.HasVal)
         {
             if (Other.HasVal)
             {
-                new(&Val) T(Other.Val);
+                new (&Val) T(Other.Val);
             }
             else
             {
-                new(&Err) E(Other.Err);
+                new (&Err) E(Other.Err);
             }
         }
 
-        constexpr Expected(Expected&& Other) noexcept
-            : HasVal(Other.HasVal)
+        constexpr Expected(Expected&& Other) noexcept : HasVal(Other.HasVal)
         {
             if (Other.HasVal)
             {
-                new(&Val) T(Move(Other.Val));
+                new (&Val) T(Move(Other.Val));
             }
             else
             {
-                new(&Err) E(Move(Other.Err));
+                new (&Err) E(Move(Other.Err));
             }
         }
 
@@ -153,11 +139,11 @@ namespace ESTD
                 HasVal = Other.HasVal;
                 if (HasVal)
                 {
-                    new(&Val) T(Move(Other.Val));
+                    new (&Val) T(Move(Other.Val));
                 }
                 else
                 {
-                    new(&Err) E(Other.Err);
+                    new (&Err) E(Other.Err);
                 }
             }
 
@@ -184,11 +170,11 @@ namespace ESTD
                 HasVal = Other.HasVal;
                 if (HasVal)
                 {
-                    new(&Val) T(Other.Val);
+                    new (&Val) T(Other.Val);
                 }
                 else
                 {
-                    new(&Err) E(Other.Err);
+                    new (&Err) E(Other.Err);
                 }
             }
 
@@ -196,52 +182,44 @@ namespace ESTD
         }
 
 
-
         constexpr ~Expected() noexcept
-            requires(TriviallyDestructible<T> and TriviallyDestructible<E>) = default;
+            requires(TriviallyDestructible<T> and TriviallyDestructible<E>)
+        = default;
 
-        constexpr ~Expected() noexcept
-        {
-            Destroy();
-        }
+        constexpr ~Expected() noexcept { Destroy(); }
 
         // Observers
-        constexpr bool HasValue() const noexcept
-        {
-            return HasVal;
-        }
+        constexpr bool HasValue() const noexcept { return HasVal; }
 
-        constexpr explicit operator bool() const noexcept
-        {
-            return HasVal;
-        }
+        constexpr explicit operator bool() const noexcept { return HasVal; }
 
-        template <typename TSelf>
+        template<typename TSelf>
         constexpr auto&& Value(this TSelf&& Self) noexcept
         {
             return static_cast<TSelf&&>(Self).Val;
         }
 
-        template <typename TSelf>
+        template<typename TSelf>
         constexpr auto&& Error(this TSelf&& Self) noexcept
         {
             return static_cast<TSelf&&>(Self).Err;
         }
 
-        template <typename U>
+        template<typename U>
         constexpr T ValueOr(U&& DefaultVal) const& noexcept
         {
             return HasVal ? Val : static_cast<T>(Move(DefaultVal));
         }
-        template <typename U>
+
+        template<typename U>
         constexpr T ValueOr(U&& DefaultVal) && noexcept
         {
             return HasVal ? Move(Val) : static_cast<T>(Move(DefaultVal));
         }
 
         // Monadic pipeline operations
-        template <typename TSelf, typename Fn>
-        constexpr auto AndThen(this TSelf&& Self, Fn&& Function)noexcept
+        template<typename TSelf, typename Fn>
+        constexpr auto AndThen(this TSelf&& Self, Fn&& Function) noexcept
         {
             using Ret = decltype(Function(static_cast<TSelf&&>(Self).Val));
             if (Self.HasVal)
@@ -251,7 +229,7 @@ namespace ESTD
             return Ret(Unexpect, static_cast<TSelf&&>(Self).Err);
         }
 
-        template <typename TSelf, typename Fn>
+        template<typename TSelf, typename Fn>
         constexpr auto Transform(this TSelf&& Self, Fn&& Function) noexcept
         {
             using U = RemoveCVRef_T<decltype(Function(static_cast<TSelf&&>(Self).Val))>;
@@ -262,7 +240,8 @@ namespace ESTD
 
             return Expected<U, E>(Unexpect, Function(static_cast<TSelf&&>(Self).Err));
         }
-        template <typename TSelf, typename Fn>
+
+        template<typename TSelf, typename Fn>
         constexpr auto OrElse(this TSelf&& Self, Fn&& Function) noexcept
         {
             using Ret = decltype(Function(static_cast<TSelf&&>(Self).Err));
@@ -283,6 +262,7 @@ namespace ESTD
 
             return Lhs.HasVal ? Lhs.Val == Rhs.Val : Lhs.Err == Rhs.Err;
         }
+
     private:
         union
         {
@@ -290,7 +270,7 @@ namespace ESTD
             E Err;
         };
 
-        bool HasVal {};
+        bool HasVal{};
 
         constexpr auto Destroy() noexcept -> void
         {
@@ -307,39 +287,35 @@ namespace ESTD
             }
         }
     };
-}
+} // namespace ESTD
+
 namespace ESTD
 {
-    template <typename E>
+    template<typename E>
     class Expected<void, E>
     {
-
     public:
         using ValueType = void;
         using ErrorType = E;
 
-        constexpr Expected() noexcept
-            : Dummy{}, HasVal(true)
-        {
-
-        }
+        constexpr Expected() noexcept : Dummy{}, HasVal(true) {}
 
         template<typename G>
-      constexpr Expected(const Unexpected<G>& U) noexcept
+        constexpr Expected(const Unexpected<G>& U) noexcept
         {
-            new(&Err) E(U.Error());
+            new (&Err) E(U.Error());
         }
 
         template<typename G>
         constexpr Expected(Unexpected<G>&& U) noexcept
         {
-            new(&Err) E(Move(U.Error()));
+            new (&Err) E(Move(U.Error()));
         }
 
         template<typename... Arguments>
         constexpr explicit Expected(Unexpected_T, Arguments&&... Args)
         {
-            new(&Err) E(Forward<Arguments>(Args)...);
+            new (&Err) E(Forward<Arguments>(Args)...);
         }
 
         constexpr Expected& operator=(Expected&& Other) noexcept
@@ -368,6 +344,7 @@ namespace ESTD
             }
             return *this;
         }
+
         constexpr Expected& operator=(const Expected& Other) noexcept
         {
             if (this == &Other)
@@ -396,7 +373,8 @@ namespace ESTD
         }
 
         constexpr ~Expected() noexcept
-            requires(TriviallyDestructible<E>) = default;
+            requires(TriviallyDestructible<E>)
+        = default;
 
         constexpr ~Expected() noexcept
         {
@@ -406,18 +384,12 @@ namespace ESTD
             }
         }
 
-         // Observers
-        constexpr bool HasValue() const noexcept
-        {
-            return HasVal;
-        }
+        // Observers
+        constexpr bool HasValue() const noexcept { return HasVal; }
 
-        constexpr explicit operator bool() const noexcept
-        {
-            return HasVal;
-        }
+        constexpr explicit operator bool() const noexcept { return HasVal; }
 
-        template <typename TSelf>
+        template<typename TSelf>
         constexpr auto&& Error(this TSelf&& Self) noexcept
         {
             return ESTD::ForwardLike<TSelf>(Self.Err);
@@ -425,8 +397,8 @@ namespace ESTD
 
 
         // Monadic pipeline operations
-        template <typename TSelf, typename Fn>
-        constexpr auto AndThen(this TSelf&& Self, Fn&& Function)noexcept
+        template<typename TSelf, typename Fn>
+        constexpr auto AndThen(this TSelf&& Self, Fn&& Function) noexcept
         {
             using Ret = decltype(Function(static_cast<TSelf&&>(Self).Val));
             if (Self.HasVal)
@@ -436,7 +408,7 @@ namespace ESTD
             return Ret(Unexpect, static_cast<TSelf&&>(Self).Err);
         }
 
-        template <typename TSelf, typename Fn>
+        template<typename TSelf, typename Fn>
         constexpr auto OrElse(this TSelf&& Self, Fn&& Function) noexcept
         {
             using Ret = decltype(Function(static_cast<TSelf&&>(Self).Err));
@@ -458,8 +430,6 @@ namespace ESTD
             return Lhs.HasVal ? true : Lhs.Err == Rhs.Err;
         }
 
-
-
     private:
         union
         {
@@ -467,7 +437,6 @@ namespace ESTD
             E Err;
         };
 
-        bool HasVal {};
-
+        bool HasVal{};
     };
-}
+} // namespace ESTD

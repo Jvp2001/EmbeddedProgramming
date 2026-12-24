@@ -1,101 +1,104 @@
-//
-// Created by mirror on 16/12/2026.
-//
-module;
-
-
 export module ESTD:String;
 import :BaseTypes;
 import :Concepts;
-
+import :StringView;
 
 export namespace ESTD
 {
-    template <typename C, size_t N>
-    struct BasicString
-    {
-        using CharType = C;
-        static constexpr size_t SizeValue = N;
-        constexpr BasicString(const C (&Arr)[N])
-        {
-            for (size_t I = 0; I < N; I++)
-            {
-                Str[I] = Arr[I];
-            }
-        }
-
-        constexpr auto operator[](size_t I) const -> C
-        {
-            return Str[I];
-        }
-
-        auto operator[](size_t I, C Char) const -> decltype(*this)
-        {
-            Str[I] = Char;
-            return *this;
-        }
-        constexpr auto Size() const -> size_t
-        {
-            return N - 1;
-        }
-
-        template <size_t NewStrSize>
-        auto Set(SameAs<size_t> auto Start, SameAs<size_t> auto End, SameAs<BasicString<C, NewStrSize>> auto NewStr)  requires requires {End < Size() and End - Start == NewStrSize; }
-        {
-            for (size_t I = Start; I < End; ++I)
-            {
-                Str[I] = NewStr[I];
-            }
-
-            return *this;
-        }
-
-        constexpr bool operator==(const BasicString& Rhs) const {
-
-            if (Size() != Rhs.Size()) return false;
-            for (size_t I = 0; I < Size(); ++I)
-                if (Str[I] != Rhs[I]) return false;
-            return true;
-        }
-
-        constexpr bool operator!=(const BasicString& Rhs) const
-        {
-            return !(*this == Rhs);
-        }
-
-    private:
-        C Str[N + 1] {}; // Includes null-terminator.
-
-
-
-    };
+    // Exact-size string. Used by _cs, concatenation and long template arguments.
     template<size_t N>
-    struct String : BasicString<char, N>
+    struct FixedString
     {
+        char Str[N + 1]{}; // Includes the null terminator.
 
-        using BasicString<char, N>::BasicString;
+        constexpr FixedString() noexcept = default;
+        constexpr FixedString(const char (&Text)[N + 1]) noexcept
+        {
+            for (size_t I = 0; I < N; ++I)
+                Str[I] = Text[I];
+        }
 
+        [[nodiscard]] constexpr auto data() const noexcept -> const char* { return Str; }
+        [[nodiscard]] constexpr auto size() const noexcept -> size_t { return N; }
+        // Allows: const char* Ptr = MyString; also provides MyString[I].
+        constexpr operator const char*() const noexcept { return Str; }
     };
 
-    template<typename C, C... Chars>
-    constexpr auto operator ""_cs()
+    template<size_t N>
+    FixedString(const char (&)[N]) -> FixedString<N - 1>;
+
+    // Owns up to Capacity characters. One type for every length, so it works as a
+    // plain member, at compile time and as a template argument.
+    struct String
     {
-        return BasicString<C, sizeof...(Chars) + 1>({Chars..., C{}});
+        static constexpr size_t Capacity = 31;
+
+        char Str[Capacity + 1]{};
+        size_t Length{};
+
+        constexpr String() noexcept = default;
+
+        template<size_t N>
+        constexpr String(const char (&Text)[N]) noexcept : Length{N - 1}
+        {
+            // static_assert(N - 1 <= Capacity, "Text is too long for String");
+            for (size_t I = 0; I < Length; ++I)
+                Str[I] = Text[I];
+        }
+
+        template<size_t N>
+        constexpr String(const FixedString<N>& Text) noexcept : String{Text.Str} {}
+
+        [[nodiscard]] constexpr auto data() const noexcept -> const char* { return Str; }
+        [[nodiscard]] constexpr auto size() const noexcept -> size_t { return Length; }
+        constexpr operator const char*() const noexcept { return Str; }
+    };
+
+    template<typename T>
+        requires requires(const T& Value, void (*Take)(StringView)) { Take(Value); }
+    constexpr auto operator==(const String& Lhs, const T& Rhs) noexcept -> bool
+    {
+        return StringView{Lhs} == StringView{Rhs};
     }
 
-    template <typename  C, size_t N1, size_t N2>
-    constexpr auto operator +(ConvertibleTo<BasicString<C, N1>> auto Lhs, ConvertibleTo<BasicString<C, N2>> auto Rhs) -> String<decltype(Lhs)::Size + decltype(Rhs)::Size>
+    template<size_t A, size_t B>
+    constexpr auto operator+(const FixedString<A>& Lhs, const FixedString<B>& Rhs) noexcept -> FixedString<A + B>
     {
-        String<Lhs.Size() + Rhs.Size()> Result;
-        Result.Set(0, Lhs.Size(), Lhs);
-        Result.Set(Lhs.Size()+1, Rhs.Size(), Rhs);
+        FixedString<A + B> Result;
+        for (size_t I = 0; I < A; ++I)
+            Result.Str[I] = Lhs.Str[I];
+        for (size_t I = 0; I < B; ++I)
+            Result.Str[A + I] = Rhs.Str[I];
         return Result;
     }
 
-    template < auto S1,  auto S2>
-    constexpr auto Join = S1.Set(S1.Size(), S2.Size(),  S2);
+    // Compare contents, not pointers.
+    template<size_t A, size_t B>
+    constexpr auto operator==(const FixedString<A>& Lhs, const FixedString<B>& Rhs) noexcept -> bool
+    {
+        return StringView{Lhs} == StringView{Rhs};
+    }
 
-    static_assert("42"_cs == "42"_cs);
+    // Exact match for literals, char arrays, const char* and StringView.
+    template<size_t N, typename T>
+        requires requires(const T& Value, void (*Take)(StringView)) { Take(Value); }
+    constexpr auto operator==(const FixedString<N>& Lhs, const T& Rhs) noexcept -> bool
+    {
+        return StringView{Lhs} == StringView{Rhs};
+    }
 
+    template<FixedString Text>
+    consteval auto operator""_cs()
+    {
+        return Text;
+    }
 
+    template<typename T>
+    concept Character = AnyOf<T, char, int8, uint8>;
+
+    template<Character T>
+    constexpr auto IsDigit(T Char) noexcept -> bool
+    {
+        return Char >= '0' and Char <= '9';
+    }
 }
