@@ -12,30 +12,45 @@ namespace ESTD
     struct ConstantWrapper;
 
     template<typename TP>
-    concept ConstExprParam = requires
-    {
-        typename ConstantWrapper<TP::value>;
-    };
+    concept ConstExprParam = requires { typename ConstantWrapper<TP::value>; };
 
     struct CWOperators
     {
         template<ConstExprParam TP>
-        friend constexpr auto operator+(TP) noexcept -> ConstantWrapper<+TP::value> { return {}; }
+        friend constexpr auto operator+(TP) noexcept -> ConstantWrapper<+TP::value>
+        {
+            return {};
+        }
 
         template<ConstExprParam TP>
-        friend constexpr auto operator-(TP) noexcept -> ConstantWrapper<-TP::value> { return {}; }
+        friend constexpr auto operator-(TP) noexcept -> ConstantWrapper<-TP::value>
+        {
+            return {};
+        }
 
         template<ConstExprParam TP>
-        friend constexpr auto operator*(TP) noexcept -> ConstantWrapper<*TP::value> { return {}; }
+        friend constexpr auto operator*(TP) noexcept -> ConstantWrapper<*TP::value>
+        {
+            return {};
+        }
 
         template<ConstExprParam TP>
-        friend constexpr auto operator compl(TP) noexcept -> ConstantWrapper<compl TP::value> { return {}; }
+        friend constexpr auto operator compl(TP) noexcept -> ConstantWrapper<compl TP::value>
+        {
+            return {};
+        }
 
         template<ConstExprParam TP>
-        friend constexpr auto operator not(TP) noexcept -> ConstantWrapper<not TP::value> { return {}; }
+        friend constexpr auto operator not(TP) noexcept -> ConstantWrapper<not TP::value>
+        {
+            return {};
+        }
 
         template<ConstExprParam TP>
-        friend constexpr auto operator bitand(TP) noexcept -> ConstantWrapper<bitand TP::value> { return {}; }
+        friend constexpr auto operator bitand(TP) noexcept -> ConstantWrapper<bitand TP::value>
+        {
+            return {};
+        }
 
         template<ConstExprParam Left, ConstExprParam Right>
         friend constexpr auto operator+(Left, Right) noexcept -> ConstantWrapper<Left::value + Right::value>
@@ -94,16 +109,16 @@ namespace ESTD
 
 
         template<ConstExprParam Left, ConstExprParam Right>
-            requires (not ConstructibleFrom<bool, decltype(Left::value)> or not ConstructibleFrom<bool, decltype(
-                         Right::value)>)
+            requires(not ConstructibleFrom<bool, decltype(Left::value)> or
+                     not ConstructibleFrom<bool, decltype(Right::value)>)
         friend constexpr auto operator and(Left, Right) noexcept -> ConstantWrapper<Left::value and Right::value>
         {
             return {};
         }
 
         template<ConstExprParam Left, ConstExprParam Right>
-            requires (not ConstructibleFrom<bool, decltype(Left::value)> or not ConstructibleFrom<bool, decltype(
-                         Right::value)>)
+            requires(not ConstructibleFrom<bool, decltype(Left::value)> or
+                     not ConstructibleFrom<bool, decltype(Right::value)>)
         friend constexpr auto operator or(Left, Right) noexcept -> ConstantWrapper<Left::value or Right::value>
         {
             return {};
@@ -116,7 +131,7 @@ namespace ESTD
         }
 
         template<ConstExprParam Left, ConstExprParam Right>
-        friend constexpr auto operator<(Left, Right) noexcept -> ConstantWrapper<Left::value < Right::value>
+                friend constexpr auto operator<(Left, Right) noexcept -> ConstantWrapper < Left::value<Right::value>
         {
             return {};
         }
@@ -155,50 +170,64 @@ namespace ESTD
         friend constexpr auto operator,(Left, Right) noexcept -> ConstantWrapper<Left::value >= Right::value>;
 
         template<ConstExprParam Left, ConstExprParam Right>
-        friend constexpr auto operator ->*(Left, Right) noexcept -> ConstantWrapper<Left::value->*Right::value>
+        friend constexpr auto operator->*(Left, Right) noexcept -> ConstantWrapper<Left::value->*Right::value>
         {
             return {};
         }
 
         template<ConstExprParam Left>
-        friend constexpr auto operator++(this Left) noexcept -> ConstantWrapper<++Left::value> { return {}; }
+        friend constexpr auto operator++(this Left) noexcept -> ConstantWrapper<++Left::value>
+        {
+            return {};
+        }
 
         template<ConstExprParam Left>
-        friend constexpr auto operator++(this Left, auto) noexcept -> ConstantWrapper<Left::value++> { return {}; }
+        friend constexpr auto operator++(this Left, auto) noexcept -> ConstantWrapper<Left::value++>
+        {
+            return {};
+        }
 
         template<ConstExprParam Left>
-        friend constexpr auto operator--(Left) noexcept -> ConstantWrapper<--Left::value> { return {}; }
+        friend constexpr auto operator--(Left) noexcept -> ConstantWrapper<--Left::value>
+        {
+            return {};
+        }
 
         template<ConstExprParam Left>
-        friend constexpr auto operator--(this Left, auto) noexcept -> ConstantWrapper<Left::value--> { return {}; }
-
-        template<ConstExprParam Tp, ConstExprParam Right>
-        friend constexpr auto operator +=(this Tp, Right) noexcept -> ConstantWrapper<(Tp::value += Right::value)>
+        friend constexpr auto operator--(this Left, auto) noexcept -> ConstantWrapper<Left::value-->
         {
             return {};
         }
 
         template<ConstExprParam Tp, ConstExprParam Right>
-        friend constexpr auto operator -=(this Tp, Right) noexcept -> ConstantWrapper<(Tp::value -= Right::value)>
+        friend constexpr auto operator+=(this Tp, Right) noexcept -> ConstantWrapper<(Tp::value += Right::value)>
         {
             return {};
         }
 
         template<ConstExprParam Tp, ConstExprParam Right>
-        friend constexpr auto operator *=(this Tp, Right) noexcept -> ConstantWrapper<(Tp::value *= Right::value)>
+        friend constexpr auto operator-=(this Tp, Right) noexcept -> ConstantWrapper<(Tp::value -= Right::value)>
         {
             return {};
         }
 
         template<ConstExprParam Tp, ConstExprParam Right>
-        friend constexpr auto operator /=(this Tp, Right) noexcept -> ConstantWrapper<(Tp::value /= Right::value)>
+        friend constexpr auto operator*=(this Tp, Right) noexcept -> ConstantWrapper<(Tp::value *= Right::value)>
         {
             return {};
         }
 
         template<ConstExprParam Tp, ConstExprParam Right>
-        friend constexpr auto operator and_eq(
-            Tp, Right) noexcept -> ConstantWrapper<(Tp::value and_eq Right::value)> { return {}; }
+        friend constexpr auto operator/=(this Tp, Right) noexcept -> ConstantWrapper<(Tp::value /= Right::value)>
+        {
+            return {};
+        }
+
+        template<ConstExprParam Tp, ConstExprParam Right>
+        friend constexpr auto operator and_eq(Tp, Right) noexcept -> ConstantWrapper<(Tp::value and_eq Right::value)>
+        {
+            return {};
+        }
 
         template<ConstExprParam Tp, ConstExprParam Right>
         friend constexpr auto operator or_eq(this Tp, Right) noexcept -> ConstantWrapper<(Tp::value or_eq Right::value)>
@@ -207,29 +236,31 @@ namespace ESTD
         }
 
         template<ConstExprParam Left, ConstExprParam Right>
-        friend constexpr auto operator xor_eq(
-            Left, Right) noexcept -> ConstantWrapper<(Left::value xor_eq Right::value)> { return {}; }
+        friend constexpr auto operator xor_eq(Left, Right) noexcept
+                -> ConstantWrapper<(Left::value xor_eq Right::value)>
+        {
+            return {};
+        }
 
         template<ConstExprParam Tp, ConstExprParam Right>
-        constexpr auto operator %=(this Tp, Right) noexcept -> ConstantWrapper<(Tp::value %= Right::value)>
+        constexpr auto operator%=(this Tp, Right) noexcept -> ConstantWrapper<(Tp::value %= Right::value)>
         {
             return {};
         }
 
         template<ConstExprParam Left, ConstExprParam Right>
-        friend constexpr auto operator >>=(Left, Right) noexcept -> ConstantWrapper<(Left::value >>= Right::value)>
+        friend constexpr auto operator>>=(Left, Right) noexcept -> ConstantWrapper<(Left::value >>= Right::value)>
         {
             return {};
         }
 
         template<ConstExprParam Left, ConstExprParam Right>
-        friend constexpr auto operator <<=(Left, Right) noexcept -> ConstantWrapper<(Left::value <= Right::value)>
+        friend constexpr auto operator<<=(Left, Right) noexcept -> ConstantWrapper<(Left::value <= Right::value)>
         {
             return {};
         }
-
     };
-}
+} // namespace ESTD
 
 export namespace ESTD
 {
@@ -249,34 +280,78 @@ export namespace ESTD
     // constexpr auto IsConstantWrapper_V {};
     //
 
-    //TODO: implement forward and move, in move module.
-    //TODO: Implement the callable operators for constant wrapper.
-    //TODO Implement Compile time string.
-    // TODO: Finish up numeric limits.
-    // TODO: Implement Expected and Optional.
+    // TODO: Implement the callable operators for constant wrapper.
+    //  TODO: Implement Expected and Optional.
 
-
-    template <Integral T, T...Is>
+    template<Integral T, T... Is>
     struct IntegerSequence
     {
         using ValueType = T;
         using value_type = ValueType;
 
-        constexpr auto Size() -> size_t { return sizeof...(Is); }
+        static constexpr T Values[sizeof...(Is) > 0 ? sizeof...(Is) : 1] = {Is...};
 
+        static constexpr auto Size() noexcept -> size_t { return sizeof...(Is); }
+
+        template<size_t Index>
+        static consteval auto get() noexcept -> T
+        {
+            constexpr T LocalValues[] = {Is..., T{}};
+            return LocalValues[Index];
+        }
     };
-    template <Integral T, size_t N>
+
+    template<Integral T, size_t N>
     using MakeIntegerSequence = IntegerSequence<T, __integer_pack(N)...>;
 
-    template <size_t... Is>
+    template<size_t... Is>
     using IndexSequence = IntegerSequence<size_t, Is...>;
 
-    template <size_t N>
+    template<size_t N>
     using MakeIndexSequence = MakeIntegerSequence<size_t, N>;
 
+} // namespace ESTD
+// Enable C++26 'template for' destructured expansion over IndexSequence:
+// namespace std
+// {
+//     template<typename T>
+//     struct tuple_size;
+//
+//     template<ESTD::size_t... Is>
+//     struct tuple_size<ESTD::IndexSequence<Is...>>
+//     {
+//         static constexpr ESTD::size_t value = sizeof...(Is);
+//     };
+//
+//     template <ESTD::size_t I, typename T>
+//     struct tuple_element;
+//
+//     template <ESTD::size_t I, ESTD::size_t... Is>
+//     struct tuple_element<I, ESTD::IndexSequence<Is...>>
+//     {
+//         using type = ESTD::size_t;
+//     };
+//
+// }
 
+// Enable C++26 'template for' destructured expansion over IntegerSequence / IndexSequence:
+export namespace std
+{
+    template<typename T>
+    struct tuple_size;
 
+    template<ESTD::Integral T, T... Is>
+    struct tuple_size<ESTD::IntegerSequence<T, Is...>>
+    {
+        static constexpr ESTD::size_t value = sizeof...(Is);
+    };
 
+    template<ESTD::size_t I, typename T>
+    struct tuple_element;
 
-
-}
+    template<ESTD::size_t I, ESTD::Integral T, T... Is>
+    struct tuple_element<I, ESTD::IntegerSequence<T, Is...>>
+    {
+        using type = T;
+    };
+} // namespace std

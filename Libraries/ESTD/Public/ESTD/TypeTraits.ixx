@@ -73,7 +73,7 @@ export namespace ESTD
     constexpr bool IsSame_V = IsSame<T, U>::Value;
 
     template<typename T>
-    struct IsVoid : BoolConstant<IsSame_V<RemoveCV_T<T>, void> >
+    struct IsVoid : BoolConstant<IsSame_V<RemoveCV_T<T>, void>>
     {
     };
 
@@ -89,7 +89,7 @@ export namespace ESTD
 
 
     template<typename B>
-    struct Negation : WithValue<not bool {B::value}>
+    struct Negation : WithValue<not bool{B::value}>
     {
     };
 
@@ -98,7 +98,7 @@ export namespace ESTD
     struct Disjunction : FalseType
     {
     };
-}
+} // namespace ESTD
 
 
 namespace ESTD
@@ -118,14 +118,14 @@ namespace ESTD
     };
 
     template<bool B, typename True, typename False>
-    using FastConditional_T = FastConditional<B>::template Type<True, False>::Type;
+    using FastConditional_T = FastConditional<B>::template Type<True, False>;
 
     template<typename T, typename... Args>
     using IsConstructibleImpl = BoolConstant<__is_constructible(T, Args...)>;
 
     template<typename T>
-    struct AddLValueReference : WithType<T &>
-            // WithType<FastConditional_T<IsSame_V<RemoveCVRef_T<T>, RemoveCVRef_T<T>>, T, T&>>
+    struct AddLValueReference : WithType<T&>
+    // WithType<FastConditional_T<IsSame_V<RemoveCVRef_T<T>, RemoveCVRef_T<T>>, T, T&>>
     {
     };
 
@@ -133,14 +133,14 @@ namespace ESTD
     using AddLValueReference_T = AddLValueReference<T>::Type;
 
     template<typename T>
-    struct AddRValueReference : WithType<T &&>
-            //WithType<FastConditional_T<IsSame_V<RemoveCVRef_T<T>, RemoveCVRef_T<T>>, T, T&&>>
+    struct AddRValueReference : WithType<T&&>
+    // WithType<FastConditional_T<IsSame_V<RemoveCVRef_T<T>, RemoveCVRef_T<T>>, T, T&&>>
     {
     };
 
     template<typename T>
     using AddRValueReference_T = AddRValueReference<T>::Type;
-}
+} // namespace ESTD
 
 
 export namespace ESTD
@@ -186,20 +186,22 @@ export namespace ESTD
 
     template<typename From, typename To>
     struct IsAssignable : BoolConstant<__is_assignable(From, To)>
-    {};
+    {
+    };
 
     template<typename From, typename To>
     constexpr bool IsAssignable_V = IsAssignable<From, To>::Value;
 
     template<typename From, typename To>
-    struct IsMoveAssignable: BoolConstant<Conjunction<IsAssignable<From, To>>::Value>
+    struct IsMoveAssignable : BoolConstant<Conjunction<IsAssignable<From, To>>::Value>
 
-{};
+    {
+    };
 
     template<typename T>
     struct Not : BoolConstant<not bool{T::value}>
-    {};
-
+    {
+    };
 
 
     template<typename T>
@@ -212,12 +214,12 @@ export namespace ESTD
     };
 
     template<typename T>
-    struct EnableIf<true, T> : WithType<EnableIf<true, T> >
+    struct EnableIf<true, T> : WithType<EnableIf<true, T>>
     {
     };
 
     template<typename T>
-    struct EnableIf<false, T> : WithType<EnableIf<false, T> >
+    struct EnableIf<false, T> : WithType<EnableIf<false, T>>
     {
     };
 
@@ -226,7 +228,7 @@ export namespace ESTD
     using EnableIf_T = EnableIf<EnableIf<Cond, T>::Value>::Type;
 
     template<bool Cond, typename True, typename False>
-    struct Conditional : WithType<FastConditional_T<Cond, True, False> >
+    struct Conditional : WithType<FastConditional_T<Cond, True, False>>
     {
     };
 
@@ -236,7 +238,7 @@ export namespace ESTD
 
 
     template<typename B1, typename... Bn>
-    struct Conjunction<B1, Bn...> : FastConditional_T<bool {B1::Value}, Conjunction<Bn...>, B1>
+    struct Conjunction<B1, Bn...> : FastConditional_T<bool{B1::Value}, Conjunction<Bn...>, B1>
     {
     };
 
@@ -245,7 +247,7 @@ export namespace ESTD
 
 
     template<typename B1, typename... Bn>
-    struct Disjunction<B1, Bn...> : Negation<Conjunction<B1, Bn...> >
+    struct Disjunction<B1, Bn...> : Negation<Conjunction<B1, Bn...>>
     {
     };
 
@@ -306,7 +308,7 @@ export namespace ESTD
     };
 
     template<typename T>
-    struct IsLValueReference<T &> : TrueType
+    struct IsLValueReference<T&> : TrueType
     {
     };
 
@@ -319,7 +321,7 @@ export namespace ESTD
     };
 
     template<typename T>
-    struct IsRValueReference<T &&> : TrueType
+    struct IsRValueReference<T&&> : TrueType
     {
     };
 
@@ -327,9 +329,10 @@ export namespace ESTD
     constexpr bool IsRValueReference_V = IsRValueReference<T>::Value;
 
 
-    template <typename T>
+    template<typename T>
     struct IsDefaultConstructible : BoolConstant<__is_constructible(T)>
-    {};
+    {
+    };
 
     template<typename T>
     constexpr bool IsDefaultConstructible_V = IsDefaultConstructible<T>::Value;
@@ -338,7 +341,6 @@ export namespace ESTD
     template<typename T>
     struct IsDestructible : BoolConstant<__is_destructible(T)>
     {
-
     };
 
     template<typename T>
@@ -346,45 +348,51 @@ export namespace ESTD
 
     template<typename T>
     struct IsNoThrowDestructible : BoolConstant<__is_nothrow_destructible(T)>
-    {};
+    {
+    };
 
     template<typename T>
     constexpr bool IsNoThrowDestructible_V = IsNoThrowDestructible<T>::Value;
 
 
     template<typename T>
-    struct IsTriviallyConstructible: BoolConstant<__is_trivially_constructible(T)>
-    {};
+    struct IsTriviallyConstructible : BoolConstant<__is_trivially_constructible(T)>
+    {
+    };
 
     template<typename T>
-    constexpr bool IsTriviallyConstructible_V =  IsTriviallyConstructible<T>::Value;
+    constexpr bool IsTriviallyConstructible_V = IsTriviallyConstructible<T>::Value;
 
 
-    template <typename T>
+    template<typename T>
     struct IsTriviallyDestructible : BoolConstant<__is_trivially_destructible(T)>
-    {};
+    {
+    };
 
     template<typename T>
-    constexpr bool IsTriviallyDestructible_V =IsTriviallyDestructible<T>::Value;
+    constexpr bool IsTriviallyDestructible_V = IsTriviallyDestructible<T>::Value;
 
     template<typename T, typename... Args>
-    struct IsNoThrowConstructible: BoolConstant<__is_nothrow_constructible(T, Args...)>
-    {};
+    struct IsNoThrowConstructible : BoolConstant<__is_nothrow_constructible(T, Args...)>
+    {
+    };
 
     template<typename T>
     constexpr bool IsNoThrowConstructible_V = IsNoThrowConstructible<T>::Value;
 
     template<typename T, typename... Args>
-    struct IsNoThrowMoveConstructible: IsNoThrowConstructible<T, AddRValueReference_T<T>, Args...>
-    {};
+    struct IsNoThrowMoveConstructible : IsNoThrowConstructible<T, AddRValueReference_T<T>, Args...>
+    {
+    };
 
     template<typename T>
     constexpr bool IsNoThrowMoveConstructible_V = IsNoThrowMoveConstructible<T>::Value;
 
 
-    template <typename T>
-    struct IsTriviallyMovable: BoolConstant<IsTriviallyConstructible_V<T&&>>
-    {};
+    template<typename T>
+    struct IsTriviallyMovable : BoolConstant<IsTriviallyConstructible_V<T&&>>
+    {
+    };
 
     template<typename T>
     constexpr bool IsTriviallyMovable_V = IsTriviallyMovable<T>::Value;
@@ -392,29 +400,31 @@ export namespace ESTD
 
     template<typename T>
     struct IsObject : BoolConstant<__is_object(T)>
-    {};
+    {
+    };
 
     template<typename T>
     constexpr bool IsObject_V = IsObject<T>::Value;
 
 
-
     template<typename T>
     struct AddPointer : WithType<T*>
-    {};
+    {
+    };
 
     template<typename T>
     using AddPointer_T = AddPointer<T>::Type;
 
 
     template<typename T>
-    struct IsPointer: BoolConstant<__is_pointer(T)>
-    {};
+    struct IsPointer : BoolConstant<__is_pointer(T)>
+    {
+    };
 
     template<typename T>
     constexpr bool IsPointer_V = IsPointer<T>::Value;
 
-    template <typename T>
+    template<typename T>
     struct RemoveReference : WithType<__remove_reference(T)>
     {
     };
@@ -424,7 +434,7 @@ export namespace ESTD
 
     namespace Detail
     {
-        template <typename T, typename...>
+        template<typename T, typename...>
         using First_T = T;
 
 
@@ -432,97 +442,130 @@ export namespace ESTD
         template<typename... Bn>
         auto OrFn(int) -> First_T<FalseType, EnableIf_T<Not<Bn>::Value>...>;
 
-        template <typename... Bn>
+        template<typename... Bn>
         auto OrFn(...) -> TrueType;
 
-        template <typename... Bn>
+        template<typename... Bn>
         auto AndFn(int) -> First_T<TrueType, EnableIf_T<bool{Bn::Value}>...>;
 
-        template <typename... Bn>
+        template<typename... Bn>
         auto AndFn(...) -> FalseType;
+    } // namespace Detail
 
-
-    }
     // Like C++17 std::dis/conjunction, but usable in C++11 and resolves
     // to either TrueType or FalseType which allows for a more efficient
     // implementation that avoids recursive class template instantiation.
-    template <typename ... Bn>
-    struct Or: decltype(Detail::OrFn<Bn...>(0))
-    {};
+    template<typename... Bn>
+    struct Or : decltype(Detail::OrFn<Bn...>(0))
+    {
+    };
 
-    template <typename ... Bn>
+    template<typename... Bn>
     struct And : decltype(Detail::AndFn<Bn...>(0))
-    {};
+    {
+    };
 
 
-    template <typename T, typename  CVT = RemoveCV_T<T>>
-    struct IsIntegral : Or<IsSame<CVT, uint8_t>, IsSame<CVT, uint16_t>, IsSame<CVT, uint32_t>, IsSame<CVT, uint64_t>,
-    IsSame<CVT, int8_t>, IsSame<CVT, int16_t>, IsSame<CVT, int32_t>, IsSame<CVT, int64_t>, IsSame<CVT, uint64_t>>
-    {};
+    template<typename T, typename CVT = RemoveCV_T<T>>
+     struct IsIntegral : BoolConstant<
+     IsSame_V<CVT, bool> or IsSame_V<CVT, char> or IsSame_V<CVT, signed char> or
+     IsSame_V<CVT, unsigned char> or IsSame_V<CVT, short> or IsSame_V<CVT, unsigned short> or
+     IsSame_V<CVT, int> or IsSame_V<CVT, unsigned> or IsSame_V<CVT, long> or
+     IsSame_V<CVT, unsigned long> or IsSame_V<CVT, long long> or
+     IsSame_V<CVT, unsigned long long>>
+    {
+    };
 
-
-    template <typename T>
+    template<typename T>
     constexpr bool IsIntegral_V = IsIntegral<T>::Value;
 
 
-    template <typename T>
+    template<typename T>
     struct IsFunction : BoolConstant<__is_function(T)>
-    {};
+    {
+    };
 
-    template <typename T>
+    template<typename T>
     constexpr bool IsFunction_V = IsFunction<T>::Value;
 
 
-    template <typename T, typename... Ts>
-    struct IsAnyTypeOf: BoolConstant<IsSame_V<T, Ts>...>
+    template<typename T, typename... Ts>
+    struct IsAnyTypeOf : BoolConstant<IsSame_V<T, Ts>...>
     {
-
     };
 
-    template <typename T, typename... Ts>
+    template<typename T, typename... Ts>
     constexpr bool IsAnyTypeOf_V = IsAnyTypeOf<T, Ts...>::Value;
 
 
-    template <typename T>
-    struct IsFloatingPoint: BoolConstant<IsAnyTypeOf_V<T, float, double, long double>>
-    {};
+    template<typename T>
+    struct IsFloatingPoint : BoolConstant<IsAnyTypeOf_V<T, float, double, long double>>
+    {
+    };
 
-    template <typename T>
-    struct IsArithmetic: Or<IsIntegral<T>, IsFloatingPoint<T>>
-    {};
+    template<typename T>
+    struct IsArithmetic : Or<IsIntegral<T>, IsFloatingPoint<T>>
+    {
+    };
 
-    template <typename T>
+    template<typename T>
     constexpr bool IsArithmetic_V = IsArithmetic<T>::Value;
 
-    template <typename T, bool = IsArithmetic_V<T>>
-    struct IsSignedHelper: FalseType
-    {};
+    template<typename T, bool = IsArithmetic_V<T>>
+    struct IsSignedHelper : FalseType
+    {
+    };
 
-    template <typename T>
-    struct IsSignedHelper<T, true>: BoolConstant<T(-1) < T(0)>
-    {};
+    template<typename T>
+    struct IsSignedHelper<T, true> : BoolConstant<T(-1) < T(0)>
+    {
+    };
 
-    template <typename T>
+    template<typename T>
     struct IsSigned : BoolConstant<IsSignedHelper<T>::Value>
-    {};
+    {
+    };
 
-    template <typename T>
+    template<typename T>
     using IsSigned_T = IsSigned<T>::Type;
-    template <typename T>
+    template<typename T>
     constexpr bool IsSigned_V = IsSigned<T>::Value;
 
-    template <typename T>
-    struct IsUnsigned: BoolConstant<And<IsArithmetic<T>, Not<IsSigned_T<T>>>::Type>
-    {};
+    template<typename T>
+    struct IsUnsigned : BoolConstant<And<IsArithmetic<T>, Not<IsSigned_T<T>>>::Type>
+    {
+    };
 
-    template <typename T>
+    template<typename T>
     using IsUnsigned_T = IsUnsigned<T>::Type;
 
-    template <typename T>
+    template<typename T>
     constexpr bool IsUnsigned_V = IsUnsigned<T>::Value;
 
 
+    template<typename T>
+    struct IsEnum : BoolConstant<__is_enum(T)>
+    {
+    };
+
+    template<typename T>
+    constexpr bool IsEnum_V = IsEnum<T>::Value;
+
+    template<typename T>
+    struct IsArray : BoolConstant<__is_array(T)>
+    {
+    };
+
+    template<typename T>
+    constexpr bool IsArray_V = IsArray<T>::Value;
 
 
-}
+    template <typename T>
+    struct IsClass : BoolConstant<__is_class(T)>
+    {};
 
+    template<typename T>
+    constexpr bool IsClass_V = IsClass<T>::Value;
+
+
+} // namespace ESTD

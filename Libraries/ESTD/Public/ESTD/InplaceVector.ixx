@@ -1,18 +1,27 @@
 //
 // Created by mirror on 19/12/2026.
 //
-
+module;
+#include "PlacementNew.h"
 export module ESTD:InplaceVector;
 import :BaseTypes;
 import :Concepts;
-import: Move;
+import :Move;
+
 namespace ESTD
 {
-    export template <typename T, size_t Capacity>
+    export template<typename T, size_t Capacity>
     class InplaceVector
     {
     public:
-        constexpr InplaceVector() noexcept = default;
+        using value_type = T;
+        using size_type = size_t;
+        using difference_type = ptrdiff_t;
+        using reference = T&;
+        using const_reference = const T&;
+        using pointer = T*;
+        using const_pointer = const T*;
+
     private:
         // Union avoids default-constructing unused elements in constexpr and runtime.
         union Slot
@@ -20,42 +29,79 @@ namespace ESTD
             char Uninit;
             T Value;
 
-            constexpr Slot(): Uninit{} {}
-            constexpr ~Slot() = default;
+            constexpr Slot() noexcept : Uninit{} {}
+            constexpr ~Slot() noexcept {}
         };
 
-        Slot Slots[Capacity];
-        size_t FixedSize {};
-
-        constexpr auto PtrAt(this auto&& Self, size_t Index) noexcept
+        // Consteval-safe iterator: advances Slot* (array of Slot) instead of T* across union boundaries
+        template<bool IsConst>
+        struct SlotIterator
         {
-            return &Self.Slots[Index].Value;
-        }
+            using SlotPtr = Conditional_T<IsConst, const Slot*, Slot*>;
+            using ElemRef = Conditional_T<IsConst, const T&, T&>;
+            using ElemPtr = Conditional_T<IsConst, const T*, T*>;
 
+            SlotPtr Current{};
+
+            constexpr auto operator*() const noexcept -> ElemRef { return Current->Value; }
+            constexpr auto operator->() const noexcept -> ElemPtr { return &Current->Value; }
+
+            constexpr auto operator++() noexcept -> SlotIterator&
+            {
+                ++Current;
+                return *this;
+            }
+
+            constexpr auto operator++(int) noexcept -> SlotIterator
+            {
+                auto Tmp = *this;
+                ++Current;
+                return Tmp;
+            }
+
+            constexpr auto operator==(const SlotIterator&) const noexcept -> bool = default;
+        };
+
+        Slot Slots[Capacity]{};
+        size_t FixedSize{};
+
+        constexpr auto PtrAt(this auto&& Self, size_t Index) noexcept { return &Self.Slots[Index].Value; }
 
     public:
+        using iterator = SlotIterator<false>;
+        using const_iterator = SlotIterator<true>;
+
+        constexpr InplaceVector() noexcept = default;
+
         constexpr InplaceVector(const InplaceVector& Other) noexcept
         {
-            for (size_t Index {0uz}; Index < Other.Size; ++Index)
+            for (size_t Index{0uz}; Index < Other.FixedSize; ++Index)
             {
                 new (PtrAt(Index)) T(Other.Slots[Index].Value);
             }
-            FixedSize = Other.Size;
+            FixedSize = Other.FixedSize;
         }
-         constexpr InplaceVector(InplaceVector&& Other) noexcept
+
+        constexpr InplaceVector(InplaceVector&& Other) noexcept
         {
-            for (size_t Index {0uz}; Index < Other.Size; ++Index)
+            for (size_t Index{0uz}; Index < Other.FixedSize; ++Index)
             {
-                new (PtrAt(Index)) T(static_cast<T&&>(Other.Slots[Index].Value));
+                new (PtrAt(Index)) T(Move(Other.Slots[Index].Value));
             }
-            FixedSize = Other.Size;
+            FixedSize = Other.FixedSize;
             Other.Clear();
         }
 
+        constexpr ~InplaceVector() noexcept
+            requires(TriviallyDestructible<T>)
+        = default;
 
-        constexpr  ~InplaceVector() noexcept requires(TriviallyDestructible<T>) = default;
+        constexpr ~InplaceVector() noexcept
+        {
+            Clear();
+        }
 
-        template <typename... Arguments>
+        template<typename... Arguments>
         constexpr auto TryEmplaceBack(Arguments&&... Args) noexcept -> T*
         {
             if (FixedSize >= Capacity)
@@ -68,18 +114,12 @@ namespace ESTD
             return Elem;
         }
 
-        constexpr auto TryPushBack(const T& Value) noexcept -> bool
-        {
-            return TryEmplaceBack(Value) not_eq nullptr;
-        }
+        constexpr auto TryPushBack(const T& Value) noexcept -> bool { return TryEmplaceBack(Value) not_eq nullptr; }
 
-        constexpr auto TryPushBack(T&& Value) noexcept -> bool
-        {
-            return TryEmplaceBack(Move<T>(Value)) not_eq nullptr;
-        }
+        constexpr auto TryPushBack(T&& Value) noexcept -> bool { return TryEmplaceBack(Move<T>(Value)) not_eq nullptr; }
 
         // Unchecked/consteval-checked insertion (compile error if Capacity exceeded in consteval)
-        template <typename... Arguments>
+        template<typename... Arguments>
         constexpr auto EmplaceBack(Arguments&&... Args) noexcept -> T&
         {
             if consteval
@@ -87,10 +127,19 @@ namespace ESTD
                 if (FixedSize >= Capacity)
                     __builtin_trap();
             }
-
-            T* Elem = new (PtrAt(FixedSize)) T(Forward<Arguments>(Args)...);
-            ++FixedSize;
-            return Elem;
+            // Discard placement new at compile time when T* cannot convert to void* (e.g., std::meta::info)
+            if constexpr (SameAs<T, decltype(^^int)>)
+            {
+                Slots[FixedSize].Value = T(Forward<Arguments>(Args)...);
+                ++FixedSize;
+                return Slots[FixedSize - 1].Value;
+            }
+            else
+            {
+                T* Elem = new (PtrAt(FixedSize)) T(Forward<Arguments>(Args)...);
+                ++FixedSize;
+                return *Elem;
+            }
         }
 
         constexpr auto PopBack() noexcept -> void
@@ -105,7 +154,6 @@ namespace ESTD
             }
         }
 
-
         constexpr auto Clear() noexcept -> void
         {
             if constexpr (not TriviallyDestructible<T>)
@@ -118,47 +166,45 @@ namespace ESTD
             }
             else
             {
-                Slots = 0;
+                FixedSize = 0;
             }
         }
 
+        // Consteval-safe begin/end iterating over Slots[0 .. FixedSize]
+        constexpr auto begin() noexcept -> iterator { return iterator{Slots}; }
+        constexpr auto begin() const noexcept -> const_iterator { return const_iterator{Slots}; }
+        constexpr auto end() noexcept -> iterator { return iterator{Slots + FixedSize}; }
+        constexpr auto end() const noexcept -> const_iterator { return const_iterator{Slots + FixedSize}; }
+        constexpr auto cbegin() const noexcept -> const_iterator { return begin(); }
+        constexpr auto cend() const noexcept -> const_iterator { return end(); }
 
-        // std naming convention member functions. So this container can be used with the standard library, if needed.
-        constexpr auto begin() noexcept -> T* {return Capacity > 0 ? PtrAt(0) : nullptr; }
-        constexpr auto begin() const noexcept -> const T* {return Capacity > 0 ? PtrAt(0) : nullptr; }
-        constexpr auto end() const noexcept -> const T* { return begin() + FixedSize; }
-        constexpr auto end() noexcept -> T* { return begin() + FixedSize; }
+        constexpr auto data() noexcept -> T* { return FixedSize > 0 ? PtrAt(0) : nullptr; }
+        constexpr auto data() const noexcept -> const T* { return FixedSize > 0 ? PtrAt(0) : nullptr; }
         constexpr auto size() const noexcept -> size_t { return FixedSize; }
-        constexpr auto cbegin() const noexcept -> const T* { return begin(); }
-        constexpr auto cend() const noexcept -> const T* { return end(); }
         constexpr auto empty() const noexcept -> bool { return FixedSize == 0; }
 
-
-        constexpr auto Begin() const noexcept -> T* { return begin(); }
-        constexpr auto End() const noexcept -> T* { return end(); }
+        constexpr auto Begin() noexcept -> iterator { return begin(); }
+        constexpr auto Begin() const noexcept -> const_iterator { return begin(); }
+        constexpr auto End() noexcept -> iterator { return end(); }
+        constexpr auto End() const noexcept -> const_iterator { return end(); }
         constexpr auto Size() const noexcept -> size_t { return FixedSize; }
-        constexpr auto CBegin() const noexcept -> const T* { return begin(); }
-        constexpr auto CEnd() const noexcept -> const T* { return end(); }
+        constexpr auto CBegin() const noexcept -> const_iterator { return begin(); }
+        constexpr auto CEnd() const noexcept -> const_iterator { return end(); }
         constexpr auto Empty() const noexcept -> bool { return FixedSize == 0; }
 
         constexpr auto&& operator[](this auto&& Self, size_t Index) noexcept
         {
             return ForwardLike<decltype(Self)>(Self.Slots[Index].Value);
         }
-        constexpr auto&& Front(this auto&& Self, size_t Index) noexcept
+
+        constexpr auto&& Front(this auto&& Self) noexcept
         {
-            return ForwardLike<decltype(Self)>(Self.Slots[Index].Value);
+            return ForwardLike<decltype(Self)>(Self.Slots[0].Value);
         }
+
         constexpr auto&& Back(this auto&& Self) noexcept
         {
-            return ForwardLike<decltype(Self)>(Self.Slots[Self.FixedSize].Value);
+            return ForwardLike<decltype(Self)>(Self.Slots[Self.FixedSize - 1].Value);
         }
-
-
-
-
-
-
     };
-}
-
+} // namespace ESTD

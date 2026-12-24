@@ -3,3 +3,6 @@ set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 
 add_subdirectory(ESTD)
 add_subdirectory(Hardware)
+if (NOT ${CMAKE_CROSSCOMPILING})
+    add_subdirectory(ESTD/Testing)
+endif ()

@@ -4,30 +4,51 @@
 
 export module ESTD:InitializerList;
 import :BaseTypes;
+
+//Defined in std for meta.
+namespace std
+{
+    export template<typename T>
+    class initializer_list
+    {
+    public:
+        using value_type = T;
+        using reference = const T&;
+        using const_reference = const T&;
+        using size_type = ESTD::size_t;
+        using iterator = const T*;
+        using const_iterator = const T*;
+
+        constexpr initializer_list() noexcept = default;
+
+        constexpr auto size() const noexcept -> size_type { return Length; }
+        constexpr auto begin() const noexcept -> const_iterator { return Array; }
+        constexpr auto end() const noexcept -> const_iterator { return Array + Length; }
+
+    private:
+        // The compiler invokes this private constructor when lowering {...}
+        constexpr initializer_list(const T* Array, size_type Length) noexcept
+            : Array(Array), Length(Length) {}
+
+        const T* Array{};
+        size_type Length{};
+    };
+
+    export template<typename T>
+    constexpr auto begin(initializer_list<T> List) noexcept -> const T*
+    {
+        return List.begin();
+    }
+
+    export template<typename T>
+    constexpr auto end(initializer_list<T> List) noexcept -> const T*
+    {
+        return List.end();
+    }
+} // namespace std
+
 namespace ESTD
 {
     export template<typename T>
-    class InitializerList
-    {
-    public:
-        constexpr InitializerList(T Array, size_t Length) noexcept
-            : Array(Array), Length(Length)
-        {
-
-        }
-
-        constexpr auto Size() const noexcept -> size_t { return size(); }
-        constexpr auto Begin() const noexcept -> const T* { return begin(); }
-        constexpr auto End() const noexcept -> const T*{ return Array + Length; }
-
-        // std naming conventions
-        constexpr auto size() const noexcept -> size_t { return Length; }
-        constexpr auto begin() const noexcept -> const T* { return Array; }
-        constexpr auto end() const noexcept -> const T* { return Array + Length; }
-
-    private:
-        const T* Array{};
-        size_t Length{};
-
-    };
-}
+    using InitializerList = std::initializer_list<T>;
+} // namespace ESTD

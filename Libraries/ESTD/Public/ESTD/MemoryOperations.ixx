@@ -4,29 +4,32 @@
 
 export module ESTD:MemoryOperations;
 import :BaseTypes;
+using ESTD::uint8_t;
+using ESTD::uintptr_t;
+using ESTD::uint8;
+using ESTD::size_t;
 
-
-extern "C" void * memcpy(
-    void* __restrict Destination, const void* __restrict Source, ESTD::size_t Count)
+extern "C" void* memcpy(void* __restrict Destination, const void* __restrict Source, ESTD::size_t Count)
 {
-    auto* Dest = static_cast<uint8_t *>(Destination);
-    const auto* Src = static_cast<const uint8_t *>(Source);
+
+
+    auto* Dest = static_cast<uint8_t*>(Destination);
+    const auto* Src = static_cast<const uint8_t*>(Source);
 
     // Optional - word-alinged fast path (32-bit/64-bit word copy)
     constexpr ESTD::size_t WordSize = sizeof(uintptr_t);
-    if (reinterpret_cast<uintptr_t>(Dest) % WordSize == 0 and
-        reinterpret_cast<uintptr_t>(Src) % WordSize == 0)
+    if (reinterpret_cast<uintptr_t>(Dest) % WordSize == 0 and reinterpret_cast<uintptr_t>(Src) % WordSize == 0)
     {
-        auto* DW = reinterpret_cast<uintptr_t *>(Dest);
-        const auto* SW = reinterpret_cast<const uintptr_t *>(Src);
+        auto* DW = reinterpret_cast<uintptr_t*>(Dest);
+        const auto* SW = reinterpret_cast<const uintptr_t*>(Src);
         while (Count >= WordSize)
         {
             *DW++ = *SW++;
             Count -= WordSize;
         }
 
-        Dest = reinterpret_cast<uint8 *>(DW);
-        Src = reinterpret_cast<const uint8 *>(SW);
+        Dest = reinterpret_cast<uint8*>(DW);
+        Src = reinterpret_cast<const uint8*>(SW);
     }
 
     while (Count-- > 0)
@@ -37,26 +40,25 @@ extern "C" void * memcpy(
     return Dest;
 }
 
-extern "C"  void * memset(
-    void* __restrict Destination, int Ch, ESTD::size_t Count)
+extern "C" void* memset(void* __restrict Destination, int Ch, ESTD::size_t Count)
 {
-    auto* Dest = static_cast<uint8_t *>(Destination);
+    auto* Dest = static_cast<uint8_t*>(Destination);
     auto ByteVal = static_cast<uint8_t>(Ch);
 
     constexpr size_t WordSize = sizeof(uintptr_t);
     if (Count >= WordSize and reinterpret_cast<uintptr_t>(Dest) % WordSize == 0)
     {
         // Replicate byte_val into all bytes of a uintptr_t (e.g., 0xAA -> 0xAAAAAAAA)
-        constexpr uintptr_t ByteBroadcast = compl uintptr_t {0} / 0xFFu;
+        constexpr uintptr_t ByteBroadcast = compl uintptr_t{0} / 0xFFu;
         const uintptr_t WordVal = ByteBroadcast * ByteVal;
 
-        auto* DW = reinterpret_cast<uintptr_t *>(Dest);
+        auto* DW = reinterpret_cast<uintptr_t*>(Dest);
         while (Count >= WordSize)
         {
             *DW++ = WordVal;
             Count -= WordSize;
         }
-        Dest = reinterpret_cast<uint8_t *>(DW);
+        Dest = reinterpret_cast<uint8_t*>(DW);
     }
 
     // Remaining tail bytes
@@ -69,10 +71,10 @@ extern "C"  void * memset(
 }
 
 
-extern "C"  void * memmove(void* Destination, const void* Source, ESTD::size_t Count)
+extern "C" void* memmove(void* Destination, const void* Source, ESTD::size_t Count)
 {
-    auto* Dest = static_cast<uint8_t *>(Destination);
-    const auto* Src = static_cast<const uint8_t *>(Source);
+    auto* Dest = static_cast<uint8_t*>(Destination);
+    const auto* Src = static_cast<const uint8_t*>(Source);
 
     if (Dest == Src or Count == 0)
     {
@@ -94,22 +96,20 @@ extern "C"  void * memmove(void* Destination, const void* Source, ESTD::size_t C
     }
 
     return Dest;
-
 }
 
 extern "C" void* memset_explicit(void* Destination, int Ch, ESTD::size_t Count)
 {
-    volatile auto* Dest = static_cast<volatile uint8_t *>(Destination);
-    const auto ByteVal  = static_cast<uint8_t>(Ch);
+    volatile auto* Dest = static_cast<volatile uint8_t*>(Destination);
+    const auto ByteVal = static_cast<uint8_t>(Ch);
 
     for (ESTD::size_t I{}; I < Count; ++I)
     {
-
         Dest[I] = ByteVal;
     }
 
     // Prevents GCC from reordering or eliminating the volatile stores across LTO
-    __asm volatile("" : : "r"(Dest): "memory");
+    __asm volatile("" : : "r"(Dest) : "memory");
 
     return Destination;
 }
@@ -121,6 +121,7 @@ export namespace ESTD
     {
         return ::memcpy(Destination, Source, Count);
     }
+
     auto memset(void* __restrict Destination, int Ch, ESTD::size_t Count) -> void*
     {
         return ::memset(Destination, Ch, Count);
@@ -130,6 +131,7 @@ export namespace ESTD
     {
         return ::memmove(Destination, Source, Count);
     }
+
     auto memset_explicit(void* Destination, int Ch, ESTD::size_t Count) -> void*
     {
         return ::memset_explicit(Destination, Ch, Count);
@@ -146,7 +148,7 @@ export namespace ESTD
         return ::memset(Destination, Value, Count);
     }
 
-    template < typename T >
+    template<typename T>
     auto MemorySet(T* Destination, int Ch, ESTD::size_t Count) noexcept -> void
     {
         ::memset(static_cast<void*>(Destination), Ch, Count);
@@ -158,11 +160,8 @@ export namespace ESTD
         return ::memmove(Destination, Source, Count);
     }
 
-    auto MemSetExplicit (void* Destination, uint8_t Value, ESTD::size_t Count) noexcept -> void*
+    auto MemSetExplicit(void* Destination, uint8_t Value, ESTD::size_t Count) noexcept -> void*
     {
         return ::memset_explicit(Destination, Value, Count);
     }
-
-
-
-}
+} // namespace ESTD
