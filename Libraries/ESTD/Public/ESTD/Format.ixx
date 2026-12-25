@@ -401,7 +401,6 @@ namespace ESTD
                                            ? Meta::GetAnnotation<FormatterOptions, T>()
                                            : FormatterOptions{};
 
-        static_assert(Meta::HasAnnotation<FormatterOptions>(^^T), "Must have annotation!");
         constexpr size_t Count = Meta::MembersOf<T>().size();
         if constexpr (Count > 0)
         {
