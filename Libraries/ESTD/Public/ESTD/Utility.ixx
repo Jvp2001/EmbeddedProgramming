@@ -291,7 +291,10 @@ export namespace ESTD
 
         static constexpr T Values[sizeof...(Is) > 0 ? sizeof...(Is) : 1] = {Is...};
 
-        static constexpr auto Size() noexcept -> size_t { return sizeof...(Is); }
+        static constexpr auto Size() noexcept -> size_t
+        {
+            return sizeof...(Is);
+        }
 
         template<size_t Index>
         static consteval auto get() noexcept -> T

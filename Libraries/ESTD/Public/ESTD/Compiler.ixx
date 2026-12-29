@@ -22,8 +22,9 @@ export namespace ESTD::Compiler
     }
 
 
+    // Deliberately non constexpr
     template<FixedString Msg>
-    [[__gnu__::always_inline]] constexpr auto HaltCompilation() noexcept -> void
+    [[__gnu__::always_inline]] auto HaltCompilation() noexcept -> void
     {
 
         __builtin_trap();

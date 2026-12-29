@@ -383,13 +383,13 @@ namespace ESTD
     {
         bool bNewLine{false};
         bool bUseMemberNameAsLabels{true};
-        String MemberNameSeparator{": "_cs};
-        String Separator{", "};
+        String<2> MemberNameSeparator{": "fs};
+        String<> Separator{", "};
     };
 
     export struct FormatEnumUsingRawValue
-    {};
-
+    {
+    };
 
 
     export template<typename T>
@@ -413,7 +413,7 @@ namespace ESTD
                 }
                 const auto& MemberValue = Value.[:Meta::MembersOf<T>()[Index]:];
                 using MemberType = RemoveCVRef_T<decltype(MemberValue)>;
-                Formatter<MemberType>::Format(OutBuffer, MemberValue, FormatSpec {});
+                Formatter<MemberType>::Format(OutBuffer, MemberValue, FormatSpec{});
 
                 if constexpr (Index + 1 < Count)
                 {
@@ -429,10 +429,10 @@ namespace ESTD
     }
 
     export template<typename T, size_t N>
-      requires(Meta::IsClassType<T>() and not Text<T>)
-  constexpr void FormatTo(const char (&Str)[N], const T& Value, FormatSpec Spec)
+        requires(Meta::IsClassType<T>() and not Text<T>)
+    constexpr void FormatTo(char (&Str)[N], const T& Value)
     {
-        FormatBuffer Sink {Str, N};
-        FormatTo(Sink, Value, Spec);
+        FormatBuffer Sink{Str, N};
+        FormatTo(Sink, Value, {});
     }
 } // namespace ESTD

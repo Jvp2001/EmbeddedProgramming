@@ -22,8 +22,14 @@ export namespace ESTD
         static constexpr auto Value = V;
         using ValueType = decltype(Value);
         using value_type = decltype(Value);
-        constexpr operator ValueType() const noexcept { return Value; }
-        constexpr ValueType operator()() const noexcept { return Value; }
+        constexpr operator ValueType() const noexcept
+        {
+            return Value;
+        }
+        constexpr ValueType operator()() const noexcept
+        {
+            return Value;
+        }
     };
 
     // Explicit ValueType variant (when you want to force the exact type. For example, for 0 to be of type uint32_t).
@@ -214,18 +220,12 @@ export namespace ESTD
     };
 
     template<typename T>
-    struct EnableIf<true, T> : WithType<EnableIf<true, T>>
+    struct EnableIf<true, T> : WithType<T>
     {
     };
-
-    template<typename T>
-    struct EnableIf<false, T> : WithType<EnableIf<false, T>>
-    {
-    };
-
 
     template<bool Cond, typename T = void>
-    using EnableIf_T = EnableIf<EnableIf<Cond, T>::Value>::Type;
+    using EnableIf_T = EnableIf<Cond, T>::Type;
 
     template<bool Cond, typename True, typename False>
     struct Conditional : WithType<FastConditional_T<Cond, True, False>>
@@ -246,8 +246,14 @@ export namespace ESTD
     constexpr auto Conjunction_V = Conjunction<Bn...>::Value;
 
 
+    template<typename B1>
+    struct Disjunction<B1> : B1
+    {
+    };
+
+    // First true argument, otherwise the last one.
     template<typename B1, typename... Bn>
-    struct Disjunction<B1, Bn...> : Negation<Conjunction<B1, Bn...>>
+    struct Disjunction<B1, Bn...> : FastConditional_T<bool{B1::Value}, B1, Disjunction<Bn...>>
     {
     };
 
@@ -432,47 +438,37 @@ export namespace ESTD
     template<typename T>
     using RemoveReference_T = RemoveReference<T>::Type;
 
-    namespace Detail
-    {
-        template<typename T, typename...>
-        using First_T = T;
-
-
-        // These are deliberately not defined.
-        template<typename... Bn>
-        auto OrFn(int) -> First_T<FalseType, EnableIf_T<Not<Bn>::Value>...>;
-
-        template<typename... Bn>
-        auto OrFn(...) -> TrueType;
-
-        template<typename... Bn>
-        auto AndFn(int) -> First_T<TrueType, EnableIf_T<bool{Bn::Value}>...>;
-
-        template<typename... Bn>
-        auto AndFn(...) -> FalseType;
-    } // namespace Detail
-
-    // Like C++17 std::dis/conjunction, but usable in C++11 and resolves
-    // to either TrueType or FalseType which allows for a more efficient
-    // implementation that avoids recursive class template instantiation.
+    // Like Conjunction/Disjunction, but always derive from TrueType or FalseType.
+    // Arguments after the deciding one are not instantiated.
     template<typename... Bn>
-    struct Or : decltype(Detail::OrFn<Bn...>(0))
+    struct And : BoolConstant<bool{Conjunction<Bn...>::Value}>
     {
     };
 
     template<typename... Bn>
-    struct And : decltype(Detail::AndFn<Bn...>(0))
+    struct Or : BoolConstant<bool{Disjunction<Bn...>::Value}>
     {
     };
 
+    template<typename... Bn>
+    constexpr bool And_V = And<Bn...>::Value;
+
+    template<typename... Bn>
+    constexpr bool Or_V = Or<Bn...>::Value;
+
+
+
+    template<typename T, typename... Ts>
+    struct IsAnyTypeOf : BoolConstant<(IsSame_V<T, Ts> or ...)>
+    {
+    };
+
+    template<typename T, typename... Ts>
+    constexpr bool IsAnyTypeOf_V = IsAnyTypeOf<T, Ts...>::Value;
 
     template<typename T, typename CVT = RemoveCV_T<T>>
-     struct IsIntegral : BoolConstant<
-     IsSame_V<CVT, bool> or IsSame_V<CVT, char> or IsSame_V<CVT, signed char> or
-     IsSame_V<CVT, unsigned char> or IsSame_V<CVT, short> or IsSame_V<CVT, unsigned short> or
-     IsSame_V<CVT, int> or IsSame_V<CVT, unsigned> or IsSame_V<CVT, long> or
-     IsSame_V<CVT, unsigned long> or IsSame_V<CVT, long long> or
-     IsSame_V<CVT, unsigned long long>>
+    struct IsIntegral
+        : BoolConstant<IsAnyTypeOf_V<RemoveCVRef_T<T>, bool, unsigned char, unsigned short, unsigned int, unsigned long, unsigned long long, signed char, short, int, long, long long, char8_t, char16_t, char32_t>>
     {
     };
 
@@ -487,15 +483,6 @@ export namespace ESTD
 
     template<typename T>
     constexpr bool IsFunction_V = IsFunction<T>::Value;
-
-
-    template<typename T, typename... Ts>
-    struct IsAnyTypeOf : BoolConstant<IsSame_V<T, Ts>...>
-    {
-    };
-
-    template<typename T, typename... Ts>
-    constexpr bool IsAnyTypeOf_V = IsAnyTypeOf<T, Ts...>::Value;
 
 
     template<typename T>
@@ -532,14 +519,14 @@ export namespace ESTD
     constexpr bool IsSigned_V = IsSigned<T>::Value;
 
     template<typename T>
-    struct IsUnsigned : BoolConstant<And<IsArithmetic<T>, Not<IsSigned_T<T>>>::Type>
+    struct IsUnsigned : And<IsArithmetic<T>, Not<IsSigned<T>>>
     {
     };
 
     template<typename T>
     using IsUnsigned_T = IsUnsigned<T>::Type;
 
-    template<typename T>
+    template <typename T>
     constexpr bool IsUnsigned_V = IsUnsigned<T>::Value;
 
 
@@ -560,12 +547,19 @@ export namespace ESTD
     constexpr bool IsArray_V = IsArray<T>::Value;
 
 
-    template <typename T>
+    template<typename T>
     struct IsClass : BoolConstant<__is_class(T)>
-    {};
+    {
+    };
 
     template<typename T>
     constexpr bool IsClass_V = IsClass<T>::Value;
 
+    template <typename T>
+    struct UnderlyingType: WithType<__underlying_type(T)>
+    {};
+
+    template <typename T>
+    using UnderlyingType_T = UnderlyingType<T>::Type;
 
 } // namespace ESTD

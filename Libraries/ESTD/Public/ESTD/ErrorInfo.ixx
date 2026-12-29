@@ -29,7 +29,10 @@ export namespace ESTD
         uint16 Code{}; // Layer-specific enum value cast to a uint16.
         const char* Message{""}; // Points to a .rodata literal (4 bytes on a 32-bit MC)
 
-        constexpr auto IsOkay() const noexcept { return Domain == ErrorDomain::None; }
+        constexpr auto IsOkay() const noexcept
+        {
+            return Domain == ErrorDomain::None;
+        }
 
         friend constexpr bool operator==(const ErrorID&, const ErrorID&) noexcept = default;
     };
@@ -77,14 +80,38 @@ export namespace ESTD
             }
         }
 
-        constexpr const auto begin() const noexcept -> uintptr_t* { return Frames; }
-        constexpr const auto end() const noexcept -> uintptr_t* { return Frames; }
-        constexpr const auto cbegin() const noexcept -> uintptr_t* { return Frames; }
-        constexpr const auto cend() const noexcept -> uintptr_t* { return Frames; }
-        constexpr const auto size() const noexcept -> size_t { return Depth; }
-        constexpr const auto Size() const noexcept -> size_t { return Depth; }
-        constexpr auto empty() const noexcept -> bool { return Depth == 0; }
-        constexpr auto Empty() const noexcept -> bool { return Depth == 0; }
+        constexpr const auto begin() const noexcept -> uintptr_t*
+        {
+            return Frames;
+        }
+        constexpr const auto end() const noexcept -> uintptr_t*
+        {
+            return Frames;
+        }
+        constexpr const auto cbegin() const noexcept -> uintptr_t*
+        {
+            return Frames;
+        }
+        constexpr const auto cend() const noexcept -> uintptr_t*
+        {
+            return Frames;
+        }
+        constexpr const auto size() const noexcept -> size_t
+        {
+            return Depth;
+        }
+        constexpr const auto Size() const noexcept -> size_t
+        {
+            return Depth;
+        }
+        constexpr auto empty() const noexcept -> bool
+        {
+            return Depth == 0;
+        }
+        constexpr auto Empty() const noexcept -> bool
+        {
+            return Depth == 0;
+        }
 
         friend constexpr auto operator==(const CallStack& A, const CallStack& B) noexcept -> bool = default;
     };
@@ -94,7 +121,7 @@ export namespace ESTD
     struct ErrorInfo
     {
         ErrorID ID{};
-        CallStack<MaxDepth> Stack{};
+        CallStack<MaxDepth> Stack;
 
         constexpr ErrorInfo() noexcept = default;
 
@@ -106,7 +133,10 @@ export namespace ESTD
             }
         }
 
-        constexpr auto AddFrame(uintptr_t Frame) noexcept -> void { Stack.Push(Frame); }
+        constexpr auto AddFrame(uintptr_t Frame) noexcept -> void
+        {
+            Stack.Push(Frame);
+        }
 
 
         constexpr explicit operator ErrorView() noexcept
@@ -127,9 +157,15 @@ namespace ESTD::Detail
 
 namespace ESTD
 {
-    inline auto SetErrorHook(ErrorHookFn Hook) noexcept -> void { Detail::GlobalErrorHook = Hook; }
+    inline auto SetErrorHook(ErrorHookFn Hook) noexcept -> void
+    {
+        Detail::GlobalErrorHook = Hook;
+    }
 
-    inline auto ClearErrorHook() noexcept -> void { Detail::GlobalErrorHook = {}; }
+    inline auto ClearErrorHook() noexcept -> void
+    {
+        Detail::GlobalErrorHook = {};
+    }
 
 
     template<ErrorEnum TEnum, size_t MaxDepth = 16>

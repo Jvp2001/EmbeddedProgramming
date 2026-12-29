@@ -104,7 +104,9 @@ namespace ESTD
     concept WeaklyIncrementable = requires(It I)
     {
         typename IterDifference_T<It>;
-        { ++I } -> SameAs<It&>;
+        {
+            ++I
+        } -> SameAs<It&>;
         I++;
     };
 
@@ -128,9 +130,15 @@ namespace ESTD
 
                               requires(const It A, const It B)
                               {
-                                  { A == B } -> SameAs<bool>;
-                                  { ++Declval<It&>() } -> SameAs<It&>;
-                                  { Declval<It&>()++ } -> SameAs<It>;
+                                  {
+                                      A == B
+                                  } -> SameAs<bool>;
+                                  {
+                                      ++Declval<It&>()
+                                  } -> SameAs<It&>;
+                                  {
+                                      Declval<It&>()++
+                                  } -> SameAs<It>;
                               };
 
     export template<typename It>
@@ -138,8 +146,12 @@ namespace ESTD
 
                                     requires(const It I)
                                     {
-                                        { --I } -> SameAs<It&>;
-                                        { I-- } -> SameAs<It>;
+                                        {
+                                            --I
+                                        } -> SameAs<It&>;
+                                        {
+                                            I--
+                                        } -> SameAs<It>;
                                     };
 
 
@@ -148,15 +160,33 @@ namespace ESTD
 
                                    requires(It I, It J, const IterDifference_T<It> N)
                                    {
-                                       { I += N } -> SameAs<It&>;
-                                       { J + N } -> SameAs<It>;
-                                       { I -= N } -> SameAs<It>;
-                                       { J + N } -> SameAs<It>;
-                                       { I -= N } -> SameAs<It&>;
-                                       { J - N } -> SameAs<It>;
-                                       { J - J } -> SameAs<IterDifference_T<It>>;
-                                       { J[N] } -> SameAs<IterReference_T<It>>;
-                                       { J < J } -> SameAs<IterDifference_T<It>>;
+                                       {
+                                           I += N
+                                       } -> SameAs<It&>;
+                                       {
+                                           J + N
+                                       } -> SameAs<It>;
+                                       {
+                                           I -= N
+                                       } -> SameAs<It>;
+                                       {
+                                           J + N
+                                       } -> SameAs<It>;
+                                       {
+                                           I -= N
+                                       } -> SameAs<It&>;
+                                       {
+                                           J - N
+                                       } -> SameAs<It>;
+                                       {
+                                           J - J
+                                       } -> SameAs<IterDifference_T<It>>;
+                                       {
+                                           J[N]
+                                       } -> SameAs<IterReference_T<It>>;
+                                       {
+                                           J < J
+                                       } -> SameAs<IterDifference_T<It>>;
                                    };
 
     export template<typename It>
@@ -206,7 +236,9 @@ namespace ESTD
 
                                   requires(TR& Range)
                                   {
-                                      { Range.data() } -> SameAs<AddPointer_T<RangeReference_T<TR>>>;
+                                      {
+                                          Range.data()
+                                      } -> SameAs<AddPointer_T<RangeReference_T<TR>>>;
                                   };
 
 
@@ -219,8 +251,12 @@ namespace ESTD
 
                                    requires(const Iterator& I, const Sentinel& S)
                                    {
-                                       { S - I } -> SameAs<IterDifference_T<Iterator>>;
-                                       { I - S } -> SameAs<IterDifference_T<Iterator>>;
+                                       {
+                                           S - I
+                                       } -> SameAs<IterDifference_T<Iterator>>;
+                                       {
+                                           I - S
+                                       } -> SameAs<IterDifference_T<Iterator>>;
                                    };
 
         export template<typename T>

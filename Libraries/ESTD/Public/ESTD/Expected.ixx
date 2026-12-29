@@ -2,12 +2,11 @@
 // Created by mirror on 16/12/2026.
 //
 module;
-#include "PlacementNew.h"
 export module ESTD:Expected;
 import :BaseTypes;
 import :Concepts;
 import :Move;
-
+import :New;
 
 namespace ESTD
 {
@@ -29,9 +28,13 @@ namespace ESTD
     class Unexpected
     {
     public:
-        constexpr explicit Unexpected(const E& Err) : Err(Err) {}
+        constexpr explicit Unexpected(const E& Err) : Err(Err)
+        {
+        }
 
-        constexpr explicit Unexpected(E&& Err) : Err(Move(Err)) {}
+        constexpr explicit Unexpected(E&& Err) : Err(Move(Err))
+        {
+        }
 
         template<typename... Arguments>
         constexpr explicit Unexpected(InPlace_T, const Arguments&&... Args) : Err(Forward<Arguments>(Args)...)
@@ -66,9 +69,15 @@ namespace ESTD
             new (&Val) T();
         }
 
-        constexpr Expected(const T& Value) noexcept : HasVal(true) { new (&Val) T(Value); }
+        constexpr Expected(const T& Value) noexcept : HasVal(true)
+        {
+            new (&Val) T(Value);
+        }
 
-        constexpr Expected(T&& Value) noexcept : HasVal(true) { new (&Val) T(Move(Value)); }
+        constexpr Expected(T&& Value) noexcept : HasVal(true)
+        {
+            new (&Val) T(Move(Value));
+        }
 
         // In-place value constructor
         template<typename... Arguments>
@@ -186,12 +195,21 @@ namespace ESTD
             requires(TriviallyDestructible<T> and TriviallyDestructible<E>)
         = default;
 
-        constexpr ~Expected() noexcept { Destroy(); }
+        constexpr ~Expected() noexcept
+        {
+            Destroy();
+        }
 
         // Observers
-        constexpr bool HasValue() const noexcept { return HasVal; }
+        constexpr bool HasValue() const noexcept
+        {
+            return HasVal;
+        }
 
-        constexpr explicit operator bool() const noexcept { return HasVal; }
+        constexpr explicit operator bool() const noexcept
+        {
+            return HasVal;
+        }
 
         template<typename TSelf>
         constexpr auto&& Value(this TSelf&& Self) noexcept
@@ -298,7 +316,9 @@ namespace ESTD
         using ValueType = void;
         using ErrorType = E;
 
-        constexpr Expected() noexcept : Dummy{}, HasVal(true) {}
+        constexpr Expected() noexcept : Dummy{}, HasVal(true)
+        {
+        }
 
         template<typename G>
         constexpr Expected(const Unexpected<G>& U) noexcept
@@ -385,9 +405,15 @@ namespace ESTD
         }
 
         // Observers
-        constexpr bool HasValue() const noexcept { return HasVal; }
+        constexpr bool HasValue() const noexcept
+        {
+            return HasVal;
+        }
 
-        constexpr explicit operator bool() const noexcept { return HasVal; }
+        constexpr explicit operator bool() const noexcept
+        {
+            return HasVal;
+        }
 
         template<typename TSelf>
         constexpr auto&& Error(this TSelf&& Self) noexcept

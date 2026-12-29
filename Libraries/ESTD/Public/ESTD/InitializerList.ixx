@@ -5,7 +5,7 @@
 export module ESTD:InitializerList;
 import :BaseTypes;
 
-//Defined in std for meta.
+// Defined in std for meta.
 namespace std
 {
     export template<typename T>
@@ -21,14 +21,24 @@ namespace std
 
         constexpr initializer_list() noexcept = default;
 
-        constexpr auto size() const noexcept -> size_type { return Length; }
-        constexpr auto begin() const noexcept -> const_iterator { return Array; }
-        constexpr auto end() const noexcept -> const_iterator { return Array + Length; }
+        constexpr auto size() const noexcept -> size_type
+        {
+            return Length;
+        }
+        constexpr auto begin() const noexcept -> const_iterator
+        {
+            return Array;
+        }
+        constexpr auto end() const noexcept -> const_iterator
+        {
+            return Array + Length;
+        }
 
     private:
         // The compiler invokes this private constructor when lowering {...}
-        constexpr initializer_list(const T* Array, size_type Length) noexcept
-            : Array(Array), Length(Length) {}
+        constexpr initializer_list(const T* Array, size_type Length) noexcept : Array(Array), Length(Length)
+        {
+        }
 
         const T* Array{};
         size_type Length{};

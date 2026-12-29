@@ -26,3 +26,5 @@ export import :Format;
 export import :Algorithms;
 export import :ConstIterators;
 export import :Iterators;
+export import :FixedString;
+export import :New;

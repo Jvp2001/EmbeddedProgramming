@@ -41,14 +41,26 @@ namespace ESTD
         {
         }
 
-        constexpr const auto Base() const& noexcept -> It& { return Current; }
+        constexpr const auto Base() const& noexcept -> It&
+        {
+            return Current;
+        }
 
-        constexpr auto Base() && noexcept -> It { return Move(Current); }
+        constexpr auto Base() && noexcept -> It
+        {
+            return Move(Current);
+        }
 
 
-        constexpr auto operator*() const noexcept -> IterConstReference_T<It> { return *Current; }
+        constexpr auto operator*() const noexcept -> IterConstReference_T<It>
+        {
+            return *Current;
+        }
 
-        constexpr auto operator->() const noexcept -> ValueType* { return &*Current; }
+        constexpr auto operator->() const noexcept -> ValueType*
+        {
+            return &*Current;
+        }
 
         constexpr auto operator[](IterDifference_T<It> N) const noexcept -> IterConstReference_T<It>
             requires RandomAccessIterator<It>

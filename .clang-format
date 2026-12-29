@@ -29,6 +29,7 @@ BraceWrapping:
   SplitEmptyFunction: true
   SplitEmptyRecord: true
   SplitEmptyNamespace: true
+
 BreakBeforeBraces: Allman
 BreakConstructorInitializers: AfterColon
 BreakConstructorInitializersBeforeComma: false
@@ -63,5 +64,5 @@ Standard: c++26
 PointerAlignment: Left
 ReferenceAlignment: Left
 DerivePointerAlignment: false
-
+IndentCaseBlocks: false
 ...

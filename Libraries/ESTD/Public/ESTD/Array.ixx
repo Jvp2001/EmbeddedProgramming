@@ -14,13 +14,40 @@ export namespace ESTD
         // Public aggregate storage (keeps sizeof(Array<T, N>) == sizeof(T) * N a
         T Elems[N];
 
-        const auto begin() noexcept -> T* { return Elems; }
-        const auto begin() const noexcept -> const T* { return Elems; }
-        const auto cbegin() const noexcept -> const T* { return Elems; }
 
-        const auto end() noexcept -> T* { return Elems + N; }
-        const auto end() const noexcept -> const T* { return Elems + N; }
-        const auto cend() const noexcept -> const T* { return Elems + N; }
+        explicit constexpr  Array() noexcept
+        {
+            Fill(T{});
+        }
+        explicit constexpr Array(T DefaultValue) noexcept
+        {
+            Fill(DefaultValue);
+        }
+        const auto begin() noexcept -> T*
+        {
+            return Elems;
+        }
+        const auto begin() const noexcept -> const T*
+        {
+            return Elems;
+        }
+        const auto cbegin() const noexcept -> const T*
+        {
+            return Elems;
+        }
+
+        const auto end() noexcept -> T*
+        {
+            return Elems + N;
+        }
+        const auto end() const noexcept -> const T*
+        {
+            return Elems + N;
+        }
+        const auto cend() const noexcept -> const T*
+        {
+            return Elems + N;
+        }
 
         template<typename TSelf>
         constexpr auto&& operator[](this TSelf&& Self, size_t Index)
@@ -40,11 +67,26 @@ export namespace ESTD
             return ForwardLike<TSelf>(Self.Elems[N - 1]);
         }
 
-        static constexpr auto size() noexcept -> size_t { return N; }
-        static constexpr auto Size() noexcept -> size_t { return N; }
-        static constexpr auto MaxSize() noexcept -> size_t { return N; }
-        static constexpr auto empty() noexcept -> bool { return false; }
-        static constexpr auto Empty() noexcept -> bool { return false; }
+        static constexpr auto size() noexcept -> size_t
+        {
+            return N;
+        }
+        static constexpr auto Size() noexcept -> size_t
+        {
+            return N;
+        }
+        static constexpr auto MaxSize() noexcept -> size_t
+        {
+            return N;
+        }
+        static constexpr auto empty() noexcept -> bool
+        {
+            return false;
+        }
+        static constexpr auto Empty() noexcept -> bool
+        {
+            return false;
+        }
 
         constexpr auto Fill(const T& Value) noexcept -> void
         {
@@ -79,7 +121,7 @@ export namespace ESTD
             return A.Elems[0] <=> B.Elems[0];
         }
 
-        constexpr operator T*() noexcept { return Elems; }
+
     };
 
     // CTAD Guide: Array{1,2,3} == Array<int, 3>
@@ -120,19 +162,54 @@ namespace ESTD
     template<typename T>
     struct Array<T, 0>
     {
-        constexpr auto begin() noexcept -> T* { return nullptr; }
-        constexpr auto begin() const noexcept -> const T* { return nullptr; }
-        constexpr auto end() noexcept -> T* { return nullptr; }
-        constexpr auto end() const noexcept -> const T* { return nullptr; }
-        constexpr auto cbegin() noexcept -> const T* { return nullptr; }
-        constexpr auto cbegin() const noexcept -> const T* { return nullptr; }
-        constexpr auto size() noexcept -> size_t { return 0; }
-        constexpr auto size() const noexcept -> size_t { return 0; }
-        constexpr auto empty() noexcept -> bool { return false; }
-        constexpr auto Empty() noexcept -> bool { return false; }
+        constexpr auto begin() noexcept -> T*
+        {
+            return nullptr;
+        }
+        constexpr auto begin() const noexcept -> const T*
+        {
+            return nullptr;
+        }
+        constexpr auto end() noexcept -> T*
+        {
+            return nullptr;
+        }
+        constexpr auto end() const noexcept -> const T*
+        {
+            return nullptr;
+        }
+        constexpr auto cbegin() noexcept -> const T*
+        {
+            return nullptr;
+        }
+        constexpr auto cbegin() const noexcept -> const T*
+        {
+            return nullptr;
+        }
+        constexpr auto size() noexcept -> size_t
+        {
+            return 0;
+        }
+        constexpr auto size() const noexcept -> size_t
+        {
+            return 0;
+        }
+        constexpr auto empty() noexcept -> bool
+        {
+            return false;
+        }
+        constexpr auto Empty() noexcept -> bool
+        {
+            return false;
+        }
 
-        constexpr auto Fill(const T& Value) noexcept -> void {}
+        constexpr auto Fill(const T& Value) noexcept -> void
+        {
+        }
 
-        friend constexpr auto operator==(const Array& A, const Array& B) noexcept -> bool { return true; }
+        friend constexpr auto operator==(const Array& A, const Array& B) noexcept -> bool
+        {
+            return true;
+        }
     };
 } // namespace ESTD

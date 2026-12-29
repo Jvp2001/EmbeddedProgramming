@@ -114,7 +114,10 @@ namespace ESTD
         }
 
         // Observers & Invocation
-        constexpr explicit operator bool() const noexcept { return Thunk not_eq nullptr; }
+        constexpr explicit operator bool() const noexcept
+        {
+            return Thunk not_eq nullptr;
+        }
 
         constexpr auto operator()(Arguments&&... Args) noexcept(NoExcept)
         {

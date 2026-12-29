@@ -87,7 +87,7 @@ namespace ESTD
     {
         return static_cast<TP&&>(T);
     }
-export template<typename TP>
+    export template<typename TP>
     constexpr auto Forward(RemoveReference_T<TP>& T) noexcept -> TP&&
     {
         return static_cast<TP&&>(T);

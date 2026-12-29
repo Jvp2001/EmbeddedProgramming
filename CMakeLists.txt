@@ -1,8 +1,10 @@
 cmake_minimum_required(VERSION 4.4 FATAL_ERROR)
 
+include(ProjectHelpers.cmake)
 add_subdirectory(Libraries)
+add_subdirectory(Applications)
 
-# Host builds: make sure ESTD (and its Testing folder) is part of the build.
-if (NOT CMAKE_CROSSCOMPILING AND NOT TARGET ESTD)
-    add_subdirectory(Libraries/ESTD)
+if (CMAKE_CROSSCOMPILING)
+    add_compile_options(-mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard)
+    add_link_options(-mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard)
 endif ()

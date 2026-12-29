@@ -19,10 +19,18 @@ namespace ESTD
         {
             constexpr ExtentStorage() noexcept = default;
 
-            explicit constexpr ExtentStorage(size_t) noexcept {}
+            explicit constexpr ExtentStorage(size_t) noexcept
+            {
+            }
 
-            static constexpr size_t Size() noexcept { return Extent; }
-            static constexpr size_t size() noexcept { return Extent; }
+            static constexpr size_t Size() noexcept
+            {
+                return Extent;
+            }
+            static constexpr size_t size() noexcept
+            {
+                return Extent;
+            }
         };
 
         // Static extent storage: 1 size_t word
@@ -33,10 +41,18 @@ namespace ESTD
 
             constexpr ExtentStorage() noexcept = default;
 
-            explicit constexpr ExtentStorage(size_t S) noexcept : StorageSize{S} {}
+            explicit constexpr ExtentStorage(size_t S) noexcept : StorageSize{S}
+            {
+            }
 
-            constexpr size_t Size() const noexcept { return StorageSize; }
-            constexpr size_t size() const noexcept { return StorageSize; }
+            constexpr size_t Size() const noexcept
+            {
+                return StorageSize;
+            }
+            constexpr size_t size() const noexcept
+            {
+                return StorageSize;
+            }
         };
     } // namespace Detail
 
@@ -52,8 +68,7 @@ namespace ESTD
 
         // Raw C array constructor (auto-deduces static Extent = N).
 
-        constexpr Span(T* Ptr, size_t Count) noexcept :
-            ContiguousData{Ptr}, ExtentStorage{Count}
+        constexpr Span(T* Ptr, size_t Count) noexcept : ContiguousData{Ptr}, ExtentStorage{Count}
         {
         }
 
@@ -80,34 +95,67 @@ namespace ESTD
         {
         }
 
-        constexpr auto begin() const noexcept -> T* { return ContiguousData; }
+        constexpr auto begin() const noexcept -> T*
+        {
+            return ContiguousData;
+        }
 
-        constexpr auto end() const noexcept -> T* { return ContiguousData + Size(); }
+        constexpr auto end() const noexcept -> T*
+        {
+            return ContiguousData + Size();
+        }
 
-        constexpr auto Begin() const noexcept -> T* { return ContiguousData; }
+        constexpr auto Begin() const noexcept -> T*
+        {
+            return ContiguousData;
+        }
 
-        constexpr auto End() const noexcept -> T* { return ContiguousData + Size(); }
+        constexpr auto End() const noexcept -> T*
+        {
+            return ContiguousData + Size();
+        }
 
-        [[nodiscard]] constexpr auto size() const noexcept -> size_t { return ExtentStorage.Size(); }
+        [[nodiscard]] constexpr auto size() const noexcept -> size_t
+        {
+            return ExtentStorage.Size();
+        }
 
-        constexpr auto Size() const noexcept -> size_t { return size(); }
+        constexpr auto Size() const noexcept -> size_t
+        {
+            return size();
+        }
 
 
-        constexpr auto SizeBytes() const noexcept -> size_t { return size() * sizeof(T); }
+        constexpr auto SizeBytes() const noexcept -> size_t
+        {
+            return size() * sizeof(T);
+        }
 
 
-        [[nodiscard]] constexpr bool empty() const noexcept { return size() == 0; }
+        [[nodiscard]] constexpr bool empty() const noexcept
+        {
+            return size() == 0;
+        }
 
-        [[nodiscard]] constexpr bool Empty() const noexcept { return empty(); }
+        [[nodiscard]] constexpr bool Empty() const noexcept
+        {
+            return empty();
+        }
 
         [[nodiscard]] constexpr Span SubSpan(size_t Offset, size_t Count) const noexcept
         {
             return {ContiguousData + Offset, Count};
         }
 
-        [[nodiscard]] constexpr auto operator[](size_t Index) const noexcept -> T& { return ContiguousData[Index]; }
+        [[nodiscard]] constexpr auto operator[](size_t Index) const noexcept -> T&
+        {
+            return ContiguousData[Index];
+        }
 
-        Span operator[](size_t Offset, size_t Count) const noexcept { return SubSpan(Offset, Count); }
+        Span operator[](size_t Offset, size_t Count) const noexcept
+        {
+            return SubSpan(Offset, Count);
+        }
 
         template<size_t Count>
             requires(Count <= Extent)
@@ -123,9 +171,15 @@ namespace ESTD
             return {ContiguousData + (Size() - Count), Count};
         }
 
-        constexpr auto Data() const noexcept -> T* { return ContiguousData; }
+        constexpr auto Data() const noexcept -> T*
+        {
+            return ContiguousData;
+        }
 
-        constexpr auto data() const noexcept -> T* { return Data(); }
+        constexpr auto data() const noexcept -> T*
+        {
+            return Data();
+        }
 
 
         template<size_t Offset, size_t Count = DynamicExtent>
@@ -145,10 +199,16 @@ namespace ESTD
 
 
         // Runtime dynamic slicing (always returns Span<T, DynamicExtent>).
-        constexpr Span<T> First(size_t Count) const noexcept { return {ContiguousData, Count}; }
+        constexpr Span<T> First(size_t Count) const noexcept
+        {
+            return {ContiguousData, Count};
+        }
 
 
-        constexpr Span<T> Last(size_t Count) const noexcept { return {ContiguousData + (Size() - Count), Count}; }
+        constexpr Span<T> Last(size_t Count) const noexcept
+        {
+            return {ContiguousData + (Size() - Count), Count};
+        }
 
     private:
         T* ContiguousData{};

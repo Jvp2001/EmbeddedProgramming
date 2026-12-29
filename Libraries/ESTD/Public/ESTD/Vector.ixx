@@ -33,12 +33,24 @@ namespace ESTD
         }
 
 
-        constexpr auto push_back(const T& Value) noexcept -> void { this->EmplaceBack(Value); }
+        constexpr auto push_back(const T& Value) noexcept -> void
+        {
+            this->EmplaceBack(Value);
+        }
 
-        constexpr auto push_back(T&& Value) noexcept -> void { this->EmplaceBack(Move(Value)); }
+        constexpr auto push_back(T&& Value) noexcept -> void
+        {
+            this->EmplaceBack(Move(Value));
+        }
 
-        constexpr auto pop_back() noexcept -> void { this->PopBack(); }
+        constexpr auto pop_back() noexcept -> void
+        {
+            this->PopBack();
+        }
 
-        constexpr auto clear() noexcept -> void { this->Clear(); }
+        constexpr auto clear() noexcept -> void
+        {
+            this->Clear();
+        }
     };
 } // namespace ESTD

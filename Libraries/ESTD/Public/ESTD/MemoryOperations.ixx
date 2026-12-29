@@ -4,10 +4,10 @@
 
 export module ESTD:MemoryOperations;
 import :BaseTypes;
+using ESTD::size_t;
+using ESTD::uint8;
 using ESTD::uint8_t;
 using ESTD::uintptr_t;
-using ESTD::uint8;
-using ESTD::size_t;
 
 extern "C" void* memcpy(void* __restrict Destination, const void* __restrict Source, ESTD::size_t Count)
 {

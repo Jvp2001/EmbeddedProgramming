@@ -75,9 +75,9 @@ extern "C++"
         using span = ESTD::Span<T>;
 
         export template<typename T, typename Allocator = void>
-        struct vector : ESTD::Vector<T>
+        struct vector : ESTD::Vector<T, 256>
         {
-            using ESTD::Vector<T>::Vector;
+            using ESTD::Vector<T, 256>::Vector;
         };
         export template<typename T, ESTD::size_t N>
         struct array : ESTD::Array<T, N>
@@ -537,15 +537,14 @@ extern "C++"
         }
 
 
-
-        template <typename T>
-        consteval  auto IsClassType() -> bool
+        template<typename T>
+        consteval auto IsClassType() -> bool
         {
             return std::meta::is_class_type(^^T);
         }
 
 
-        template <typename T>
+        template<typename T>
         consteval auto IsEnumType() -> bool
         {
             return std::meta::is_enum_type(^^T);

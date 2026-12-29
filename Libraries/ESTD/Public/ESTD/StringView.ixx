@@ -1,6 +1,7 @@
 export module ESTD:StringView;
 import :BaseTypes;
 import :Concepts;
+import :FixedString;
 
 export namespace ESTD
 {
@@ -10,10 +11,13 @@ export namespace ESTD
     {
     public:
         constexpr StringView() noexcept = default;
-        constexpr StringView(const char* Data, size_t Size) noexcept : Ptr{Data}, Length{Size} {}
+        constexpr StringView(const char* Data, size_t Size) noexcept : Ptr{Data}, Length{Size}
+        {
+        }
 
         template<typename T>
-            requires requires(const T& Value) { requires SameAs<decltype(+Value), const char*> or SameAs<decltype(+Value), char*>; }
+            requires requires(const T& Value)
+            { requires SameAs<decltype(+Value), const char*> or SameAs<decltype(+Value), char*>; }
         constexpr StringView(const T& Text) noexcept : Ptr{Text}
         {
             // Arrays stop at the first '\0' or at their end, whichever comes first.
@@ -25,12 +29,30 @@ export namespace ESTD
                 ++Length;
         }
 
-        [[nodiscard]] constexpr auto data() const noexcept -> const char* { return Ptr; }
-        [[nodiscard]] constexpr auto size() const noexcept -> size_t { return Length; }
-        [[nodiscard]] constexpr auto empty() const noexcept -> bool { return Length == 0; }
-        [[nodiscard]] constexpr auto begin() const noexcept -> const char* { return Ptr; }
-        [[nodiscard]] constexpr auto end() const noexcept -> const char* { return Ptr + Length; }
-        constexpr auto operator[](size_t Index) const noexcept -> char { return Ptr[Index]; }
+        [[nodiscard]] constexpr auto data() const noexcept -> const char*
+        {
+            return Ptr;
+        }
+        [[nodiscard]] constexpr auto size() const noexcept -> size_t
+        {
+            return Length;
+        }
+        [[nodiscard]] constexpr auto empty() const noexcept -> bool
+        {
+            return Length == 0;
+        }
+        [[nodiscard]] constexpr auto begin() const noexcept -> const char*
+        {
+            return Ptr;
+        }
+        [[nodiscard]] constexpr auto end() const noexcept -> const char*
+        {
+            return Ptr + Length;
+        }
+        constexpr auto operator[](size_t Index) const noexcept -> char
+        {
+            return Ptr[Index];
+        }
 
         friend constexpr auto operator==(const StringView Lhs, const StringView Rhs) noexcept -> bool
         {
@@ -46,4 +68,10 @@ export namespace ESTD
         const char* Ptr{};
         size_t Length{};
     };
-}
+
+    template<FixedString Str>
+    constexpr auto operator""sv() -> StringView
+    {
+        return StringView{Str.data(), Str.size()};
+    }
+} // namespace ESTD
