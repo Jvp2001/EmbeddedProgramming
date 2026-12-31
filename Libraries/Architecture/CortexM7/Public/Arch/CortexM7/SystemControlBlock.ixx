@@ -26,7 +26,7 @@ namespace Arch::CortexM7
     {
         // Coprocessor Access Control Register.
         // Enables or disables the FPU (floating-point unit) and ARM Custom Instructions
-        struct [[=Hardware::BarrierAfter<Hardware::BarrierKind::InstSync>{}]] CPACRLayout
+        struct [[=Hardware::BarrierAfter{}, =Hardware::BarrierAfter<Hardware::BarrierKind::InstSync>{}]] CPACRLayout
         {
             [[=Hardware::Reserved{}]] ESTD::uint32 Reserved0: 20;
             ESTD::uint32 CP10 : 2; // FPU single-precision access
@@ -129,23 +129,14 @@ namespace Arch::CortexM7
         using CPACR = Hardware::Register<Registers::SCB::CPACRLayout, Hardware::ReadWrite, Base + 0x88>;
 
 
-        static constexpr void EnableFPU() noexcept
+        FORCEINLINE static auto EnableFPU() noexcept -> void
         {
             CPACR::Modify([](Registers::SCB::CPACRLayout& R)
             {
                 R.CP10 = 0b11;
                 R.CP11 = 0b11;
             });
-            asm volatile("dsb 0xF\n\tisb 0xF" ::: "memory");
-            AIRCR::Modify([](Registers::SCB::AIRCRLayout& R)
-            {
-                R.VectorKey = Registers::SCB::VectorKeys::CommitWrites;
-                R.SystemResetRequest = 1;
-            });
-            for (;;)
-            {
-                asm volatile("nop");
-            }
+
         }
 
         // Set priority (0..15) for any configurable CoreException (MemManage..SysTick)

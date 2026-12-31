@@ -13,7 +13,7 @@ import STM32.H753;
 // to &Arch::CortexM7::OnIrq<Line> (falling back to Default_Handler if unspecialized).
 
 RETAINED_USED_SECTION(".isr_vector")
-extern Arch::CortexM7::VectorTable<STM32::H753::IRQ> GlobalVectorTable
+Arch::CortexM7::VectorTable<STM32::H753::IRQ> GlobalVectorTable
 {
         &LD_StackTop,
         &Reset_Handler,

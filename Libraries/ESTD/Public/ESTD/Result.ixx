@@ -89,7 +89,7 @@ namespace ESTD
          */
         template<typename TSelf>
         [[gnu::always_inline]] constexpr decltype(auto) Trace(this TSelf&& Self,
-                                                              void* ReturnAddr = Compiler::GetReturnAddress(0)) noexcept
+                                                              void* ReturnAddr = Compiler::GetReturnAddress()) noexcept
         {
             if (not Self.Inner.HasValue())
             {

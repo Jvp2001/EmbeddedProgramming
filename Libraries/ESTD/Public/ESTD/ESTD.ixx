@@ -28,3 +28,6 @@ export import :ConstIterators;
 export import :Iterators;
 export import :FixedString;
 export import :New;
+export import :Ratio;
+export import :Chrono;
+export import :Compare;

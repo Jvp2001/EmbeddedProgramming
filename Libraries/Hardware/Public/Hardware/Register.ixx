@@ -4,6 +4,7 @@
 
 export module Hardware:Register;
 import ESTD;
+#include "ESTD/Macros.h"
 
 export namespace Hardware
 {
@@ -130,12 +131,12 @@ export namespace Hardware
     {
         BarrierKind Kind{K};
     };
-    template<BarrierKind Kind>
+    template<BarrierKind Kind = BarrierKind::DataSync>
     struct BarrierBefore : BarrierKindTag<Kind>
     {
     };
 
-    template<BarrierKind Kind>
+    template<BarrierKind Kind = BarrierKind::DataSync>
     // DataSync is the default.
     struct BarrierAfter : BarrierKindTag<Kind>
     {
@@ -186,20 +187,6 @@ namespace Hardware
             EmitIfAnnotated<Layout, Tag, BarrierKind::InstSync>();
         }
 
-        template<RegisterLayout Layout>
-        struct BarrierScoped
-        {
-            constexpr BarrierScoped() noexcept
-            {
-                EmitBarrierForAnnotation<Layout, BarrierBefore>();
-            }
-
-            constexpr ~BarrierScoped() noexcept
-            {
-                EmitBarrierForAnnotation<Layout, BarrierAfter>();
-            }
-        };
-
         // Bits of all fields annotated with Tag<Kind>.
         template<RegisterLayout Layout, template<BarrierKind> class Tag, BarrierKind Kind>
         consteval auto FieldBarrierMask() -> RawTypeOf<Layout>
@@ -215,27 +202,90 @@ namespace Hardware
             return Mask;
         }
 
-        template<RegisterLayout Layout, template<BarrierKind> class Tag, BarrierKind Kind>
-        constexpr void EmitIfFieldChanged(RawTypeOf<Layout> ChangedBits) noexcept
+        template<BarrierKind Kind>
+        consteval ESTD::uint8 BarrierBit() noexcept
         {
-            constexpr auto Mask = FieldBarrierMask<Layout, Tag, Kind>();
-            if constexpr (Mask not_eq 0)
-            {
-                if (ChangedBits bitand Mask)
-                {
-                    EmitBarrier(Kind);
-                }
-            }
+            return static_cast<ESTD::uint8>(1U << static_cast<ESTD::uint8>(Kind));
         }
 
         template<RegisterLayout Layout, template<BarrierKind> class Tag>
-        constexpr void EmitFieldBarriersIfChanged(RawTypeOf<Layout> ChangedBits) noexcept
+        consteval ESTD::uint8 LayoutBarrierMask() noexcept
         {
-            EmitIfFieldChanged<Layout, Tag, BarrierKind::CompilerOnly>(ChangedBits);
-            EmitIfFieldChanged<Layout, Tag, BarrierKind::DataMemory>(ChangedBits);
-            EmitIfFieldChanged<Layout, Tag, BarrierKind::DataSync>(ChangedBits);
-            EmitIfFieldChanged<Layout, Tag, BarrierKind::InstSync>(ChangedBits);
+            ESTD::uint8 Mask = 0;
+            if constexpr (ESTD::Meta::HasAnnotation<Tag<BarrierKind::CompilerOnly>>(^^Layout))
+                Mask |= BarrierBit<BarrierKind::CompilerOnly>();
+            if constexpr (ESTD::Meta::HasAnnotation<Tag<BarrierKind::DataMemory>>(^^Layout))
+                Mask |= BarrierBit<BarrierKind::DataMemory>();
+            if constexpr (ESTD::Meta::HasAnnotation<Tag<BarrierKind::DataSync>>(^^Layout))
+                Mask |= BarrierBit<BarrierKind::DataSync>();
+            if constexpr (ESTD::Meta::HasAnnotation<Tag<BarrierKind::InstSync>>(^^Layout))
+                Mask |= BarrierBit<BarrierKind::InstSync>();
+            return Mask;
         }
+
+        template<RegisterLayout Layout, template<BarrierKind> class Tag>
+        constexpr ESTD::uint8 ResolveBarrierMask(RawTypeOf<Layout> ChangedBits) noexcept
+        {
+            ESTD::uint8 Mask = LayoutBarrierMask<Layout, Tag>();
+
+            auto CheckField = [&]<BarrierKind Kind>()
+            {
+                constexpr auto FMask = FieldBarrierMask<Layout, Tag, Kind>();
+                if constexpr (FMask != 0)
+                {
+                    if (ChangedBits & FMask)
+                    {
+                        Mask |= BarrierBit<Kind>();
+                    }
+                }
+            };
+
+            CheckField.template operator()<BarrierKind::CompilerOnly>();
+            CheckField.template operator()<BarrierKind::DataMemory>();
+            CheckField.template operator()<BarrierKind::DataSync>();
+            CheckField.template operator()<BarrierKind::InstSync>();
+            return Mask;
+        }
+
+        constexpr void EmitBarrierMask(ESTD::uint8 Mask) noexcept
+        {
+            if (Mask == 0)
+                return;
+
+            if (Mask & BarrierBit<BarrierKind::CompilerOnly>())
+            {
+                asm volatile("" ::: "memory");
+            }
+            if (Mask & BarrierBit<BarrierKind::DataMemory>())
+            {
+                asm volatile("dmb 0xF" ::: "memory");
+            }
+            if (Mask & BarrierBit<BarrierKind::DataSync>())
+            {
+                asm volatile("dsb 0xF" ::: "memory");
+            }
+            if (Mask & BarrierBit<BarrierKind::InstSync>())
+            {
+                asm volatile("isb 0xF" ::: "memory");
+            }
+        }
+
+
+        template<RegisterLayout Layout>
+        struct ScopedBarrier
+        {
+            RawTypeOf<Layout> ActiveBits{0};
+            constexpr explicit ScopedBarrier(RawTypeOf<Layout> ChangedBits = 0) noexcept : ActiveBits{ChangedBits}
+            {
+                EmitBarrierMask(ResolveBarrierMask<Layout, BarrierBefore>(ActiveBits));
+            }
+
+            constexpr ~ScopedBarrier() noexcept
+            {
+                EmitBarrierMask(ResolveBarrierMask<Layout, BarrierAfter>(ActiveBits));
+            }
+        };
+
     } // namespace Detail
 } // namespace Hardware
 export namespace Hardware
@@ -262,10 +312,10 @@ export namespace Hardware
         static constexpr auto WriteTo(volatile RawType* Ptr, Layout Value) noexcept -> void
             requires Writable<Policy>
         {
-            Detail::BarrierScoped<Layout> Scope{};
 
             RawType Raw = ESTD::BitCast<RawType>(Value);
             Raw and_eq static_cast<RawType>(compl ProtectedMask);
+            Detail::ScopedBarrier<Layout> Scoped{Raw};
             *Ptr = Raw;
         }
 
@@ -277,7 +327,7 @@ export namespace Hardware
         static auto ModifyAt(volatile RawType* Ptr, Fn&& Update) noexcept -> void
             requires Modifiable<Policy>
         {
-            Detail::BarrierScoped<Layout> Scope{};
+
 
             const RawType Original = *Ptr;
             Layout Shadow = ESTD::BitCast<Layout>(Original);
@@ -288,9 +338,8 @@ export namespace Hardware
             const RawType WritableBits = Updated bitand static_cast<RawType>(compl ProtectedMask);
             const auto Changed = static_cast<RawType>((Original xor Updated) bitand compl ProtectedMask);
 
-            Detail::EmitFieldBarriersIfChanged<Layout, BarrierBefore>(Changed);
+            Detail::ScopedBarrier<Layout> Scope{Changed};
             *Ptr = static_cast<RawType>(Preserved bitor WritableBits);
-            Detail::EmitFieldBarriersIfChanged<Layout, BarrierAfter>(Changed);
         }
 
         // Dedicated W1C flag clear (compiles to a single constant store, no read cycle.)
@@ -300,10 +349,10 @@ export namespace Hardware
         {
             Layout Empty{};
             SelectFlags(Empty);
-            const RawType Raw = ESTD::BitCast<RawType>(Empty);
-            *Ptr = static_cast<RawType>(Raw bitand W1CMask);
+            const auto Flags = static_cast<RawType>(ESTD::BitCast<RawType>(Empty) bitand W1CMask);
 
-            Detail::EmitBarrierForAnnotation<Layout, BarrierAfter>();
+            Detail::ScopedBarrier<Layout> Scope{Flags};
+            *Ptr = Flags;
         }
     };
 
@@ -314,32 +363,35 @@ export namespace Hardware
         using Super = RegisterOps<Layout, Policy>;
         using RawType = Super::RawType;
 
-        static inline volatile RawType* const Ptr = reinterpret_cast<volatile RawType*>(Address);
+        FORCEINLINE static volatile RawType* Ptr()
+        {
+            return reinterpret_cast<volatile RawType*>(Address);
+        }
 
         static Layout Read() noexcept
             requires Readable<Policy>
         {
-            return Super::ReadFrom(Ptr);
+            return Super::ReadFrom(Ptr());
         }
 
         static auto Write(Layout Value) noexcept -> void
             requires Writable<Policy>
         {
-            Super::WriteTo(Ptr, Value);
+            Super::WriteTo(Ptr(), Value);
         }
 
         template<typename Fn>
         static auto Modify(Fn&& Update) noexcept -> void
             requires Modifiable<Policy>
         {
-            Super::ModifyAt(Ptr, ESTD::Forward<Fn>(Update));
+            Super::ModifyAt(Ptr(), ESTD::Forward<Fn>(Update));
         }
 
         template<typename Fn>
         static auto ClearFlags(Fn&& SelectFlags) noexcept -> void
             requires Writable<Policy> and (Super::W1CMask not_eq 0)
         {
-            Super::ClearFlagsAt(Ptr, SelectFlags);
+            Super::ClearFlagsAt(Ptr(), SelectFlags);
         }
     };
 
@@ -351,10 +403,10 @@ export namespace Hardware
         using RawType = Super::RawType;
         static auto PtrAt(ESTD::uintptr_t BaseAddress) noexcept -> volatile RawType*
         {
-            return reinterpret_cast<volatile RawType*>(BaseAddress);
+            return reinterpret_cast<volatile RawType*>(BaseAddress + Offset);
         }
 
-        static auto Read(ESTD::uintptr_t BaseAddress) noexcept -> RawType*
+        static auto Read(ESTD::uintptr_t BaseAddress) noexcept -> Layout
             requires Readable<Policy>
         {
             return Super::ReadFrom(PtrAt(BaseAddress));

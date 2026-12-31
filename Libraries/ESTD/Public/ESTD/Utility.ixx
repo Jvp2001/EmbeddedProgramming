@@ -313,6 +313,13 @@ export namespace ESTD
     template<size_t N>
     using MakeIndexSequence = MakeIntegerSequence<size_t, N>;
 
+
+    template<typename T>
+    constexpr auto ToUnderlyingType(T Value) noexcept -> UnderlyingType_T<RemoveCVRef_T<T>>
+    {
+        return static_cast<UnderlyingType_T<RemoveCVRef_T<T>>>(Value);
+    }
+
 } // namespace ESTD
 // Enable C++26 'template for' destructured expansion over IndexSequence:
 // namespace std

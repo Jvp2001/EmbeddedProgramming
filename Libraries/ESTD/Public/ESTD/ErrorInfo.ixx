@@ -170,7 +170,7 @@ namespace ESTD
 
     template<ErrorEnum TEnum, size_t MaxDepth = 16>
     [[gnu::always_inline]] constexpr auto Fail(TEnum Code, const char* Message = nullptr,
-                                               void* ReturnAddress = Compiler::GetReturnAddress(0)) noexcept
+                                               void* ReturnAddress = Compiler::GetReturnAddress()) noexcept
             -> Unexpected<ErrorInfo<MaxDepth>>
     {
         auto Err = ErrorInfo<MaxDepth>{MakeErrorID(Code, Message), reinterpret_cast<uintptr_t>(ReturnAddress)};

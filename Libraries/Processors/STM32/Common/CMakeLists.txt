@@ -1,0 +1,3 @@
+cmake_minimum_required(VERSION 4.4 FATAL_ERROR)
+
+ADD_EMBEDDED_LIBRARY(STM32Common)

@@ -17,7 +17,7 @@
 #define SECTION(Name) [[gnu::section(Name)]]
 #define USED [[gnu::used]]
 #define USED_SECTION(Name) [[gnu::used, gnu::section(Name)]]
-#define RETAINED_USED_SECTION(Name) [[gnu::used, gnu::retain, gnu::section(Name)]]
+#define RETAINED_USED_SECTION(Name) [[gnu::used, gnu::section(Name)]]
 #define NORETURN [[noreturn]]
 #define WEAK [[gnu::weak]]
 #else

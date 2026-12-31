@@ -5,10 +5,12 @@
 export module Arch.CortexM7:SysTick;
 import ESTD;
 import Hardware;
+import :SystemControlBlock;
+import :VectorTable;
 namespace Arch::CortexM7
 {
 
-    namespace Registers::SysTick
+     namespace Registers::SysTick
     {
         struct CSRLayout
         {
@@ -53,7 +55,7 @@ namespace Arch::CortexM7
         SysTickClockSource ClockSource;
     };
 
-    struct SysTick
+    export struct SysTick
     {
         static inline ESTD::uint64 TimeInMillisecondsSinceReset {};
 
@@ -79,6 +81,28 @@ namespace Arch::CortexM7
 
         }
 
+        static constexpr auto DelayFor(ESTD::Chrono::Milliseconds MS) noexcept -> ESTD::Result<void>
+        {
+            ESTD::Chrono::SteadyTimer Timer {MS};
+            while (not Timer)
+            {
+
+            }
+            return {};
+
+        }
+
+        static constexpr auto GetMillisecondsSinceReset() noexcept //-> ESTD::Result<ESTD::Chrono::SteadyClock::TimePoint::Duration>
+        {
+            return ESTD::Result<ESTD::Chrono::SteadyClock::TimePoint::Duration>{ESTD::Chrono::SteadyClock::Now().TimeSinceEpoch()};
+        }
 
     };
 } // namespace Arch::CortexM7
+
+
+template<>
+void OnIRQ<Arch::CortexM7::CoreException::SysTick>() noexcept
+{
+    ESTD::Chrono::SteadyClock::Tick();
+}

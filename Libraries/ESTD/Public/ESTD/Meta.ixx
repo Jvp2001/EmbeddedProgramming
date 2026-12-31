@@ -11,6 +11,7 @@ import :Concepts;
 import :Iterators;
 import :Span;
 import :Array;
+import :Functional;
 
 
 extern "C++"
@@ -457,6 +458,11 @@ extern "C++"
         {
             return std::define_static_string(std::meta::identifier_of(Entity));
         }
+        consteval auto IdentifierOf(Info Entity) -> std::string_view
+        {
+            return std::meta::identifier_of(Entity);
+        }
+
 
         template<typename T>
         consteval auto NameOf() -> std::string_view
@@ -469,6 +475,12 @@ extern "C++"
             return std::meta::extract<T>(Entity);
         }
 
+
+        template<typename T>
+        consteval auto ValueOf(T Value)
+        {
+            return Extract<T>(^^Value);
+        }
         // ... update MembersOf, EnumeratorsOf, and AnnotationsOf to call DefineStaticArray
 
         // Annotation queries
@@ -517,17 +529,18 @@ extern "C++"
 
 
         template<Enum TEnum>
-        constexpr auto EnumItemName(TEnum Item) -> const char*
+        constexpr auto EnumItemName(TEnum Item) -> decltype(IdentifierOf(^^TEnum))
         {
             template for (constexpr auto Field: EnumeratorsOf<TEnum>())
             {
-                if ([:Field:] == Item)
-                {
-                    return Meta::NameOf(Field).data();
-                }
+               if ([:Field:] == Item)
+               {
+                   return IdentifierOf(Field);
+               }
             }
-            return ""; // value with no matching enumerator
+            return"";
         }
+
 
         // Helpers to stop the auto promotion of constexpr functions to consteval.
         template<typename T>
@@ -555,6 +568,37 @@ extern "C++"
             return std::meta::is_enum_type(Entity);
         }
 
+        template <typename T>
+        consteval auto FilteredMembersOf(FunctionRef<bool(Info)> Predicate) -> std::vector<Info>
+        {
+            std::vector<Info> Result;
+
+            ForEachMember<T>([&](auto Member)
+            {
+                if (Predicate(Member))
+                {
+                    Result.push_back(Member);
+                }
+            });
+            return Result;
+        }
+
+        template<typename T, typename Annotation>
+        consteval auto FindMembersOfWithoutAnnotation() -> std::vector<Info>
+        {
+
+            return FilteredMembersOf<T>([&](auto Member)
+            {
+                return not HasAnnotation<Annotation>(Member);
+            });
+        }
+
+
+        template<CopyConstructible T>
+        consteval auto ReflectConstant(T Value) -> Info
+        {
+            return std::meta::reflect_constant(Value);
+        }
     } // namespace ESTD::Meta
 }
 

@@ -16,7 +16,8 @@ export namespace ESTD::Compiler
      * 3 = Etc.
      * @return The return address of that function
      */
-    [[nodiscard, __gnu__::always_inline]] constexpr auto GetReturnAddress(uint32_t Level = 0) noexcept -> void*
+    template<uint32_t Level = 0>
+    [[nodiscard, __gnu__::always_inline]] constexpr auto GetReturnAddress() noexcept -> void*
     {
         return __builtin_return_address(Level);
     }

@@ -3,5 +3,6 @@
 //
 export module Hardware;
 export import :Register;
+export import :ClockGate;
 
 export namespace HW = Hardware;

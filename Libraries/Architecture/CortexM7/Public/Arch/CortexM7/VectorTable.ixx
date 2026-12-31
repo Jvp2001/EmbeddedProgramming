@@ -9,6 +9,12 @@ import :NVIC;
 
 extern "C" NORETURN void Default_Handler() noexcept;
 
+template<auto Line>
+void OnIRQ() noexcept
+{
+    Default_Handler();
+}
+
 export namespace Arch::CortexM7
 {
     using ISRFunction = void (*)();
@@ -31,11 +37,7 @@ export namespace Arch::CortexM7
 
 
 
-    template<auto Line>
-    void OnIRQ() noexcept
-    {
-        Default_Handler();
-    }
+
 
 
     template<IRQEnum IRQ, ESTD::size_t NumberOfCoreInterrupts = 16>
